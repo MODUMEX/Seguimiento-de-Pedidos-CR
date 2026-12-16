@@ -72,7 +72,7 @@ Listo: comparte la dirección con el equipo. Cada persona entra con su propio co
 ## Usuarios y contraseñas
 - Solo la administración (`dlizano@modumex.com`) crea usuarios. El registro libre está desactivado en Supabase.
 - En la app, la administración ve el botón **Usuarios** arriba a la derecha. Ahí escribe el correo `@modumex.com` y una contraseña (o pulsa **Generar**) y luego **Guardar**: si el usuario no existe se crea, y si ya existe se le cambia la contraseña. También se puede eliminar un usuario.
-- Cada persona entra con su correo y contraseña. Si la olvida, la administración se la cambia, o la persona puede pedir **Recibir un enlace por correo**.
+- Cada persona entra con su correo y contraseña. Si la olvida, la administración se la cambia (la app no envía correos).
 - La gestión de usuarios la hace la función `supabase/functions/admin-users` (Edge Function), que tiene la llave de servicio en el servidor y comprueba que quien llama sea la administración. Para agregar otra administradora, edita `ADMINS` en esa función (y vuelve a publicarla en Supabase) y `adminEmail` en `config.js`.
 
 ## Bueno saber

@@ -161,7 +161,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="edf"><button type="button" class="dang" id="delBtn">Eliminar pedido</button><div class="acts"><button type="button" class="sec" id="cBtn">Cancelar</button><button type="submit" class="pri" id="sBtn">Guardar pedido</button></div></div>
   </form>
 </div>
-<div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><form id="lgForm"><h2 id="lgT">Entrar a Seguimiento de pedidos</h2><p>Entra con tu correo de la empresa y la contraseña que te dio la administración.</p><label for="lgMail">Correo</label><input id="lgMail" type="email" autocomplete="username" required placeholder="nombre@empresa.com"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required><button class="pri" id="lgBtn" type="submit">Entrar</button><p id="loginMsg" role="status"></p><button type="button" class="linkb" id="lgLink">Recibir un enlace por correo</button><small>¿Olvidaste tu contraseña? Pídele a la administración que la cambie, o entra con el enlace por correo.</small></form></div>
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><form id="lgForm"><h2 id="lgT">Entrar a Seguimiento de pedidos</h2><p>Entra con tu correo de la empresa y la contraseña que te dio la administración.</p><label for="lgMail">Correo</label><input id="lgMail" type="email" autocomplete="username" required placeholder="nombre@empresa.com"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required><button class="pri" id="lgBtn" type="submit">Entrar</button><p id="loginMsg" role="status"></p><small>¿Olvidaste tu contraseña? Pídele a la administración que la cambie.</small></form></div>
 <div id="users" role="dialog" aria-modal="true" aria-labelledby="uT"><div class="ed">
   <div class="edh"><div><h2 id="uT">Usuarios</h2><small>Crea usuarios y asigna o cambia contraseñas.</small></div><button type="button" class="ghost" id="uX">Cerrar</button></div>
   <div class="edb">
@@ -488,13 +488,6 @@ $('lgForm').addEventListener('submit', async e => {
   if (error) $('loginMsg').textContent = /invalid/i.test(error.message) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar: ' + error.message;
   else { $('loginMsg').textContent = ''; $('lgPass').value = ''; }
 });
-$('lgLink').onclick = async () => {
-  if (!$('lgMail').value.trim()) { $('loginMsg').textContent = 'Escribe primero tu correo.'; $('lgMail').focus(); return; }
-  const email = lgMailOk(); if (!email) return;
-  $('loginMsg').textContent = 'Enviando…';
-  const {error} = await sb.auth.signInWithOtp({email, options: {shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname}});
-  $('loginMsg').textContent = error ? (/not found|signups? not allowed/i.test(error.message) ? 'Ese correo no tiene usuario. Pídele a la administración que lo cree.' : 'No se pudo enviar el enlace: ' + error.message) : `Listo. Revisa ${email} y abre el enlace para entrar (revisa también no deseados).`;
-};
 /* ---------- usuarios (solo administración) ---------- */
 const ADMIN = String(CFG.adminEmail || '').toLowerCase();
 async function adminCall(body){
