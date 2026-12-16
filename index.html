@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento de pedidos</title>
+<meta name="claude:search" content="Herramienta de seguimiento de pedidos: se sube una orden de compra en Excel y la app llena automáticamente expediente, proyecto, distribuidor, especificaciones, piezas, m2 y montos. Los pedidos quedan en una tabla compartida que se puede filtrar, editar y exportar a Excel. Funciona como un tracker o registro de órdenes de compra para administración.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f2,#0a1426);--panel:light-dark(#fff,#111d36);--ink:light-dark(#000,#eef1f6);--mut:light-dark(#555,#a9b3c6);
+--line:light-dark(#d4d4d4,#2a3756);--band:#002060;--acc:#00B050;--accw:light-dark(#e3f6ea,#0f3320);--sub:#E8E8E8;
+--xred:light-dark(#FF0000,#ff6b6b);--xgreen:#00B050;--xyellow:#FFFF00;--xblue:#215F9A;--xlink:light-dark(#145F82,#7fc1e0);
+--red:light-dark(#fde2e2,#4a1717);--green:light-dark(#dff5e3,#123a1d);--yellow:light-dark(#fff4c7,#3d340d);--blue:light-dark(#dde9ff,#142a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Aptos Display","Aptos","Segoe UI",Calibri,Arial,sans-serif;line-height:1.1;margin:0}
+.scroll{overflow-x:auto}
+header{background:var(--band);color:#fff}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px 0}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top p{margin:4px 0 0;color:#c6d0ea;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+button,.btn{font:600 15px "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,sans-serif;border-radius:10px;border:1px solid transparent;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff}
+.pri:hover{filter:brightness(1.08)}
+.ghost{background:transparent;color:inherit;border-color:currentColor}
+.sec{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.dang{background:transparent;color:var(--xred);border-color:var(--xred)}
+.btn input{display:none}
+.stats{display:flex;flex-wrap:wrap;gap:28px;padding:0 0 22px}
+.stat b{display:block;font:700 28px "Aptos Display","Aptos","Segoe UI",Calibri,Arial,sans-serif}
+.stat span{color:#c6d0ea;font-size:14px}
+#drop{margin:22px 0;border:2px dashed var(--line);border-radius:16px;background:var(--panel);padding:26px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+#drop.on{border-color:var(--acc);background:var(--accw)}
+#drop h2{font-size:22px}
+#drop p{margin:4px 0 0;color:var(--mut)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+.filters input,.filters select{min-height:44px}
+input,select,textarea{font:16px "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.filters #q{flex:1 1 260px;width:auto}
+.filters select{width:auto;flex:0 1 200px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-left:auto}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:40px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700;color:#fff;background:var(--band);cursor:pointer;user-select:none;position:sticky;top:0}
+th.n,td.n{text-align:right}
+td.p{white-space:normal;min-width:220px}
+tbody tr{cursor:pointer}
+tbody tr:hover{outline:2px solid var(--band);outline-offset:-2px}
+:root:not([data-theme=dark]) tbody tr:hover{background:#F0F5F7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) tbody tr:hover{outline-color:#7fa6e6}}
+tr.Cancelado td,tr.Cancelado .pill{color:var(--xred)}
+tr.Pendiente td.e{background:var(--xgreen);color:#000}tr.Preliminar td.e{background:var(--xyellow);color:#000}tr.Muestra td.e{background:var(--xblue);color:#fff;font-weight:700}
+.sw{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line)}
+.filters select,.filters input{border-color:var(--band)}
+#ov .g label{color:var(--xlink)}
+.card{border-color:var(--band)}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+#status{font-size:13px;color:#c6d0ea}
+/* editor */
+#ov{position:fixed;inset:0;background:rgba(5,10,30,.55);display:none;z-index:10;overflow:auto;padding:24px 12px}
+#ov.open{display:block}
+.ed{max-width:1100px;margin:0 auto;background:var(--panel);border-radius:16px;border:1px solid var(--line)}
+.edh{background:var(--band);color:#fff;padding:18px 22px;border-radius:16px 16px 0 0;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.edh h2{font-size:24px}
+.edh small{color:#c6d0ea;display:block;margin-top:4px}
+.edb{padding:20px 22px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend{font:700 17px "Aptos Display","Aptos","Segoe UI",Calibri,Arial,sans-serif;margin-bottom:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px 14px}
+.g label{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+.g label input,.g label select,.g label textarea{margin-top:4px;font-weight:400}
+.g .w2{grid-column:span 2}.g .wf{grid-column:1/-1}
+@media(max-width:500px){.g .w2{grid-column:1/-1}}
+label.auto input,label.auto select,label.auto textarea{border-color:var(--acc);background:var(--accw)}
+.warn{background:var(--yellow);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.warn:empty{display:none}
+.items{font-size:13px;margin-top:6px}
+.items td{white-space:normal}
+details{margin-bottom:18px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.edf{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:16px 22px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:12px 18px;border-radius:10px;z-index:20;display:none;max-width:90vw}
+#login{position:fixed;inset:0;background:var(--band);display:none;z-index:40;align-items:center;justify-content:center;padding:16px}
+#login.open{display:flex}
+#login form{background:var(--panel);border-radius:14px;padding:28px;max-width:420px;width:100%;display:grid;gap:12px}
+#login h2{font-size:26px}#login p{margin:0;color:var(--mut)}#login label{font-weight:600}
+#loginMsg:empty{display:none}
+#conf{position:fixed;inset:0;background:rgba(5,10,30,.55);display:none;z-index:30;align-items:center;justify-content:center;padding:16px}
+#conf.open{display:flex}
+#conf>div{background:var(--panel);border-radius:14px;padding:22px;max-width:440px}
+#conf p{margin:0 0 16px}
+#conf div div{display:flex;gap:10px;justify-content:flex-end}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){button{transition:filter .15s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Seguimiento de pedidos</h1><p>Sube la orden de compra y revisa los datos antes de guardar. <span id="status">Conectando…</span> <span id="who" hidden>· <span id="whoMail"></span> <button type="button" class="ghost" id="outBtn" style="min-height:32px;padding:0 10px;font-size:13px">Cerrar sesión</button></span></p></div>
+    <div class="acts">
+      <label class="btn pri" id="upBtn">Cargar OC<input type="file" id="ocFile" accept=".xlsx,.xlsm,.xls"></label>
+      <button class="ghost" id="newBtn" type="button">Nuevo sin OC</button>
+      <label class="btn ghost">Importar seguimiento<input type="file" id="impFile" accept=".xlsx,.xlsm,.xls"></label>
+      <button class="ghost" id="expBtn" type="button">Exportar a Excel</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<main class="wrap">
+  <div id="drop">
+    <div><h2>Arrastra aquí la orden de compra</h2><p>Excel .xlsm o .xlsx del distribuidor. Los campos detectados se marcan en color para que los revises.</p></div>
+    <label class="btn pri">Elegir archivo<input type="file" id="ocFile2" accept=".xlsx,.xlsm,.xls"></label>
+  </div>
+
+  <div class="filters">
+    <input id="q" type="search" placeholder="Buscar expediente, proyecto, distribuidor…" aria-label="Buscar">
+    <select id="fEstado" aria-label="Estado"><option value="">Todos los estados</option></select>
+    <select id="fDist" aria-label="Distribuidor"><option value="">Todos los distribuidores</option></select>
+    <select id="fMes" aria-label="Mes de ingreso"><option value="">Todos los meses</option></select>
+    <div class="legend"><span style="color:var(--xred);font-weight:600">Rojo: proyecto cancelado</span><span><i class="sw" style="background:var(--xgreen)"></i>Verde: monto pendiente de pago</span><span><i class="sw" style="background:var(--xyellow)"></i>Amarillo: preliminar</span><span><i class="sw" style="background:var(--xblue)"></i>Azul: muestra</span></div>
+  </div>
+  <div class="card scroll"><table class="stack" id="tbl"><thead><tr id="thr"></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
+</main>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <form class="ed" id="ed" autocomplete="off">
+    <div class="edh"><div><h2 id="edTitle">Nuevo pedido</h2><small id="edSub"></small></div><button type="button" class="ghost" id="xBtn">Cerrar</button></div>
+    <div class="edb">
+      <div class="warn" id="warn"></div>
+      <div id="fields"></div>
+      <details id="ocBox" hidden><summary>Datos de la OC (contacto, envío y piezas)</summary><div id="ocInfo"></div></details>
+    </div>
+    <div class="edf"><button type="button" class="dang" id="delBtn">Eliminar pedido</button><div class="acts"><button type="button" class="sec" id="cBtn">Cancelar</button><button type="submit" class="pri" id="sBtn">Guardar pedido</button></div></div>
+  </form>
+</div>
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><form id="lgForm"><h2 id="lgT">Entrar a Seguimiento de pedidos</h2><p>Escribe tu correo de la empresa y te enviaremos un enlace para entrar. No necesitas contraseña.</p><label for="lgMail">Correo</label><input id="lgMail" type="email" autocomplete="email" required placeholder="nombre@empresa.com"><button class="pri" id="lgBtn" type="submit">Enviarme el enlace</button><p id="loginMsg" role="status"></p></form></div>
+<div id="conf"><div><p id="confMsg"></p><div><button type="button" class="sec" id="confNo">Cancelar</button><button type="button" class="pri" id="confYes">Sí, continuar</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="config.js" onerror="void 0"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// OC parser: label-based so it tolerates rows shifting
+function parseOC(XLSX, wb) {
+  const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  let name = wb.SheetNames.find(n => norm(n) === 'ORDEN DE COMPRA');
+  if (!name) name = wb.SheetNames.find(n => {
+    const g = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
+    return g.slice(0, 40).some(r => r.some(c => norm(c).includes('NOMBRE DE LA OBRA')));
+  });
+  if (!name) throw new Error('No se encontró la hoja "ORDEN DE COMPRA" en el archivo.');
+  const g = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' });
+  const has = v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '';
+  const num = v => {
+    if (typeof v === 'number') return v;
+    const s = String(v ?? '').replace(/[$,\s]/g, '');
+    return s && !isNaN(+s) ? +s : null;
+  };
+  const isLabel = v => /:\s*$/.test(String(v).trim());
+  // find cell whose text starts with label; return [r,c]
+  const findAll = re => { const out = []; g.forEach((row, r) => row.forEach((v, c) => { if (typeof v === 'string' && re.test(norm(v))) out.push([r, c]); })); return out; };
+  const find = re => findAll(re)[0];
+  // first non-empty, non-label value to the right
+  const right = (re, maxGap = 8) => {
+    const p = find(re); if (!p) return '';
+    const row = g[p[0]];
+    for (let c = p[1] + 1; c < Math.min(row.length, p[1] + 1 + maxGap); c++) {
+      if (has(row[c])) return isLabel(row[c]) ? '' : String(row[c]).trim();
+    }
+    return '';
+  };
+  // last number to the right of the label on that row
+  const rightNum = (re, which = 'last') => {
+    const ps = findAll(re); if (!ps.length) return null;
+    const p = which === 'last' ? ps[ps.length - 1] : ps[0];
+    const row = g[p[0]]; let val = null;
+    for (let c = p[1] + 1; c < row.length; c++) { const n = num(row[c]); if (n !== null && has(row[c])) val = n; }
+    return val;
+  };
+
+  const o = {};
+  o.documento = right(/^NO\.? ?DOCUMENTO/);
+  o.distribuidorOC = right(/^DISTRIBUIDOR \/ VENDEDOR/);
+  o.proyecto = right(/^NOMBRE DE LA OBRA/);
+  o.giro = right(/^GIRO:/);
+  o.pais = right(/^PAIS:/);
+  o.estado = right(/^ESTADO\/DEPTO/);
+  o.ciudad = right(/^CIUDAD:/);
+  o.linea = right(/^LINEA:/);
+  o.modelo = right(/^MODELO:/);
+  o.color = right(/^COLOR:/);
+  o.nombreCodigo = right(/^NOMBRE Y CODIGO:/);
+  o.acabado = right(/^ACABADO:/);
+  o.zoclo = right(/^ZOCLO:/);
+  o.patas = right(/^PATAS:/);
+  o.refuerzo = right(/^REFUERZO:/);
+  o.abrepuertas = right(/^ABRE ?PUERTA/);
+  o.mingitorio = right(/^MINGITORIO:/);
+  o.empresa = right(/^EMPRESA \/ CONSTRUCTORA/);
+  o.contacto = right(/^NOMBRE DE CONTACTO/);
+  o.telefono = right(/^TELEFONO:/);
+  o.correo = right(/^CORREO ELECTRONICO/);
+  o.recibe = right(/^PERSONA QUE RECIBE/);
+  o.direccion = right(/^DIRECCION \(CALLE/);
+  o.domicilioObra = right(/^DOMICILIO DE LA OBRA/);
+
+  // currency marks
+  const mx = find(/^MX\b/), usd = find(/^USD\b/);
+  const marked = p => p && /X/i.test(String(g[p[0]][p[1]]).replace(/^(MX|USD)/i, ''));
+  o.monedaOC = marked(usd) ? 'USD' : marked(mx) ? 'MX' : '';
+
+  // items
+  const head = findAll(/^CANTIDAD$/).find(([r]) => g[r].some(v => norm(v).startsWith('DESCRIPCION')));
+  const subP = find(/^SUB-?TOTAL PIEZAS/);
+  o.items = [];
+  if (head) {
+    const row0 = g[head[0]];
+    const col = re => row0.findIndex(v => re.test(norm(v)));
+    const cQ = head[1], cD = col(/^DESCRIPCION/), cM = col(/^MEDIDAS/), cPU = col(/^PRECIO UNIT/), cPT = col(/^PRECIO TOTAL/);
+    const end = subP ? subP[0] : head[0] + 60;
+    for (let r = head[0] + 1; r < end; r++) {
+      const row = g[r] || [];
+      const q = num(row[cQ]);
+      const d = String(row[cD] ?? '').trim();
+      if (!q || !d) continue;
+      // medidas: first number at/after cM, then number after the "X"
+      const nums = [];
+      for (let c = cM; c < (cPU > cM ? cPU : cM + 4); c++) { const n = num(row[c]); if (n !== null && has(row[c])) nums.push(n); }
+      o.items.push({ cant: q, desc: d, ancho: nums[0] ?? null, alto: nums[1] ?? null, unit: num(row[cPU]), total: num(row[cPT]) });
+    }
+  }
+  o.piezas = o.items.reduce((s, i) => s + i.cant, 0);
+  if (!o.piezas && subP) o.piezas = rightNum(/^SUB-?TOTAL PIEZAS/) || 0;
+  o.modulos = o.items.filter(i => /PUERTA/.test(norm(i.desc)) && !/GRABADO|ABRE ?PUERTA|JALADERA/.test(norm(i.desc))).reduce((s, i) => s + i.cant, 0);
+  const cm = o.items.some(i => (i.ancho || 0) > 5 || (i.alto || 0) > 5);
+  const m = v => v == null ? 0 : (cm ? v / 100 : v);
+  o.m2 = Math.round(o.items.reduce((s, i) => s + (i.ancho && i.alto ? i.cant * m(i.ancho) * m(i.alto) : 0), 0) * 100) / 100;
+
+  o.subtotalFab = rightNum(/^SUB-?TOTAL DE FABRICACION/);
+  o.totalFab = rightNum(/^TOTAL DE FABRICACION/);
+  o.iva = rightNum(/^IVA:/);
+  o.granTotal = rightNum(/^GRAN TOTAL/, 'last');
+  o.anticipoOC = rightNum(/^ANTICIPO/);
+
+  // observaciones: every text from the label row down until blank gap
+  const ob = find(/^OBSERVACIONES/);
+  const obs = [];
+  if (ob) for (let r = ob[0]; r < Math.min(g.length, ob[0] + 15); r++) {
+    (g[r] || []).forEach((v, c) => { if (has(v) && !(r === ob[0] && c === ob[1]) && typeof v === 'string') obs.push(v.trim()); });
+  }
+  o.observaciones = obs.join(' · ');
+  o.hoja = name;
+  return o;
+}
+
+// Map raw OC to tracking-sheet fields
+function ocToPedido(o) {
+  const N = s => String(s ?? '').replace(/_/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  const tc = s => String(s ?? '').replace(/_/g, ' ').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()).trim();
+  const pick = (s, list, dflt) => { const u = N(s); const f = list.find(([re]) => re.test(u)); return f ? f[1] : (dflt ?? (s ? tc(s) : '')); };
+  const D = N(o.distribuidorOC + ' ');
+  let dist = pick(o.distribuidorOC, [[/DICOMA/, 'Dicoma'], [/ALUMAS/, 'Alumas'], [/DSP/, 'DSP'], [/MODUSAL/, 'Modusal'], [/RPA/, 'RPA'], [/INSTALACIONES/, 'Instalaciones y acabados'], [/SANIMAX/, 'SANIMAX'], [/NOVATEC/, 'Novatec'], [/PARQUE ACTIVA/, 'Parque Activa Industrial'], [/CDI/, 'CDI']]);
+  if (/MDM|MODUMEX|SOLUCIONES PARA SANITARIOS/.test(D) && o.empresa) dist = tc(String(o.empresa).split(/[ (]/)[0]);
+  const zoclo = /^SI/.test(N(o.zoclo)), patas = /^SI/.test(N(o.patas));
+  const obsU = N(o.observaciones);
+  let remate = '';
+  if (/PATAS? NO ZOCLO|LLEVA PATA/.test(obsU)) remate = 'Pata';
+  else if (/ZOCLO NO PATA|LLEVA ZOCLO/.test(obsU)) remate = 'Zoclo';
+  else if (patas && !zoclo) remate = 'Pata';
+  else if (zoclo && !patas) remate = 'Zoclo';
+  else if (patas) remate = 'Pata';
+  const pais = tc(o.pais).replace(/Panama/, 'Panamá');
+  const cr = /COSTA RICA/.test(N(o.pais));
+  const r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+  const tot = r2(o.granTotal ?? '');
+  const moneda = o.monedaOC === 'USD' ? 'USD' : (cr && tot > 50000 ? 'CRC' : 'USD');
+  const today = new Date(); const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return {
+    proyecto: o.proyecto || '',
+    pais,
+    distribuidor: dist,
+    fechaIngreso: ymd,
+    fechaTerminacion: '',
+    entregado: 'No',
+    estado: 'Ingresado',
+    linea: pick(o.linea, [[/LEEDER/, 'Leeder'], [/TOUCH/, 'Touchless'], [/LOCKER/, 'Lockers'], [/LYNX/, 'Lynx'], [/FACHADA/, 'Fachadas']]),
+    modelo: pick(o.modelo, [[/REFORZ/, 'STD Ref'], [/170/, 'STD 170'], [/IMPERIAL/, 'Imperial'], [/SCUDO/, 'Scudo'], [/REGADERA/, 'Regaderas'], [/\bS3\b/, 'S3'], [/\bS4\b/, 'S4'], [/ESTANDAR|STANDARD|STD/, 'STD']]),
+    color: pick(o.color, [[/GRIS MET/, 'Gris metalizado'], [/NEGRO/, 'Negro'], [/BLANCO/, 'Blanco'], [/ALUMINA/, 'Alumina'], [/WALNUT HEIGHT/, 'Walnut Heights'], [/SKYLINE/, 'Skyline Walnut'], [/GRAFITO/, 'Grafito Nocturno']], o.color ? 'Especial' : ''),
+    remate,
+    modeloMG: pick(o.mingitorio, [[/CLASIC/, 'Clásico'], [/CL ?1/, 'CL1'], [/CL ?2/, 'CL2'], [/CL ?3/, 'CL3'], [/CL ?4/, 'CL4'], [/CL ?5/, 'CL5']], ''),
+    abrepuertas: /^SI/.test(N(o.abrepuertas)) ? 'Si' : 'No',
+    modulos: o.modulos,
+    piezas: o.piezas,
+    m2: o.m2 || '',
+    montoMateriales: r2(o.totalFab ?? o.subtotalFab ?? ''),
+    montoTotal: tot,
+    iva: cr ? 0.13 : 0,
+    moneda,
+    anticipo1: '', fechaAnticipo1: '', anticipo2: '', fechaAnticipo2: '',
+    saldo: tot,
+    fechaFacturacion: '', fechaCarga: '',
+    comentarios: o.observaciones || '',
+    mes: ymd.slice(0, 7),
+    etiqueta: '',
+  };
+}
+
+
+// Rows (1-based) whose expediente/proyecto cell has red font, read from the xlsx zip
+function redFontRows(XLSX, data, sheetName) {
+  const out = new Set();
+  try {
+    const zip = XLSX.CFB.read(data, {type: 'array'});
+    const txt = p => { const i = zip.FullPaths.findIndex(x => x.toLowerCase().endsWith('/' + p.toLowerCase())); const f = i >= 0 ? zip.FileIndex[i] : null; if (!f || !f.content) return ''; const c = f.content; return typeof c === 'string' ? c : new TextDecoder('utf-8').decode(c instanceof Uint8Array ? c : new Uint8Array(c)); };
+    const unesc = s => s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+    const wbx = txt('xl/workbook.xml'), rels = txt('xl/_rels/workbook.xml.rels'), st = txt('xl/styles.xml');
+    let rid = null;
+    for (const m of wbx.matchAll(/<sheet\b[^>]*>/g)) { const n = (m[0].match(/name="([^"]*)"/) || [])[1]; if (n != null && unesc(n) === sheetName) rid = (m[0].match(/r:id="([^"]*)"/) || [])[1]; }
+    if (!rid) return out;
+    let target = null;
+    for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) if ((m[0].match(/Id="([^"]*)"/) || [])[1] === rid) target = (m[0].match(/Target="([^"]*)"/) || [])[1];
+    if (!target) return out;
+    const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+    const sh = txt(path);
+    const fontsX = (st.split('<fonts')[1] || '').split('</fonts>')[0];
+    const fonts = fontsX.split(/<font\b/).slice(1).map(f => /<color\b[^>]*rgb="(?:FF)?FF0000"/i.test(f.split('</font>')[0]));
+    const xfsX = (st.split('<cellXfs')[1] || '').split('</cellXfs>')[0];
+    const xfRed = (xfsX.match(/<xf\b[^>]*>/g) || []).map(x => fonts[+((x.match(/fontId="(\d+)"/) || [])[1] || 0)] || false);
+    for (const m of sh.matchAll(/<c\b[^>]*>/g)) {
+      const r = (m[0].match(/\br="([A-Z]+)(\d+)"/) || []);
+      if (r[1] !== 'A' && r[1] !== 'B') continue;
+      const s = +((m[0].match(/\bs="(\d+)"/) || [])[1] || 0);
+      if (xfRed[s]) out.add(+r[2]);
+    }
+  } catch (e) { /* colors are optional */ }
+  return out;
+}
+
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normH = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const isNum = v => v !== '' && v !== null && v !== undefined && !isNaN(+v);
+
+const L = {
+  estado:['Ingresado','CIP','Producción','Terminado','Entregado','Faltante de información','Cancelado'],
+  distribuidor:['Alumas','CDI','Dicoma','DSP','Instalaciones y acabados','Modusal','Novatec','Parque Activa Industrial','RPA','SANIMAX'],
+  linea:['Leeder','Touchless','Lockers','Lynx','Fachadas'],
+  modelo:['STD','STD 170','STD Ref','Imperial','Scudo','Regaderas','S3','S4'],
+  color:['Negro','Gris metalizado','Blanco','Alumina','Walnut Heights','Skyline Walnut','Grafito Nocturno','Especial'],
+  remate:['Pata','Zoclo'], modeloMG:['CL1','CL2','CL3','CL4','CL5','Clásico'], abrepuertas:['Si','No'],
+  moneda:['USD','CRC'], entregado:['SI','No'], etiqueta:['','Cancelado','Pendiente','Preliminar','Muestra'],
+  pais:['Costa Rica','Guatemala','Honduras','Nicaragua','Panamá','El Salvador']
+};
+const ETQ = {'':'Sin color','Cancelado':'Rojo: proyecto cancelado','Pendiente':'Verde: monto pendiente de pago','Preliminar':'Amarillo: preliminar','Muestra':'Azul: muestra'};
+// key, header in the Excel, type, group, width
+const F = [
+ ['expediente','Expediente','text','Pedido'],['proyecto','Nombre del proyecto ','text','Pedido','w2'],['pais','País','list','Pedido'],['distribuidor','Distribuidor','list','Pedido'],
+ ['fechaIngreso','Fecha de ingreso','date','Pedido'],['fechaTerminacion','Fecha de terminación','date','Pedido'],['entregado','Entregado al cliente ','sel','Pedido'],['estado','Estado del proyecto','list','Pedido'],
+ ['etiqueta','Etiqueta de color','sel','Pedido'],['mes','Mes de ingreso','text','Pedido'],
+ ['linea','Leeder','list','Producto'],['modelo','Modelo','list','Producto'],['color','Color','list','Producto'],['remate','Remate','list','Producto'],['modeloMG','Modelo MG','list','Producto'],['abrepuertas','Abrepuertas de pie','sel','Producto'],
+ ['modulos','Modulos','num','Producto'],['piezas','piezas','num','Producto'],['m2','m2','num','Producto'],
+ ['montoMateriales','Monto en materiales','num','Montos y pagos'],['montoTotal','Monto total del pedido ','num','Montos y pagos'],['iva','IVA','num','Montos y pagos'],['moneda','Moneda','sel','Montos y pagos'],
+ ['anticipo1','Monto Anticipo 1 ','mix','Montos y pagos'],['fechaAnticipo1','Fecha de anticipo 1','date','Montos y pagos'],['anticipo2','Monto Anticipo 2 ','mix','Montos y pagos'],['fechaAnticipo2','Fecha anticipo 2 ','date','Montos y pagos'],
+ ['saldo','Saldo x cobrar','mix','Montos y pagos'],['fechaFacturacion','Fecha de facturación ','mix','Montos y pagos'],['fechaCarga','Fecha de carga y documentación ','mix','Montos y pagos','w2'],
+ ['comentarios','Comentarios especiales','area','Comentarios','wf']
+];
+const UI = {linea:'Línea',proyecto:'Nombre del proyecto',entregado:'Entregado al cliente',montoTotal:'Monto total del pedido',anticipo1:'Monto anticipo 1',anticipo2:'Monto anticipo 2',fechaAnticipo2:'Fecha de anticipo 2',fechaFacturacion:'Fecha de facturación',fechaCarga:'Fecha de carga y documentación',modulos:'Módulos',piezas:'Piezas',iva:'IVA (0.13 = 13%)'};
+const lab = f => UI[f[0]] || f[1].trim();
+
+let rows = [], db = null, col = null, mode = 'cargando', sortK = 'expediente', sortD = -1;
+let cur = null; // {id, data, oc, auto:Set, fromOC}
+
+/* ---------- storage ---------- */
+const LS = 'seguimiento-pedidos-v1';
+const lsLoad = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
+const lsSave = () => { try { localStorage.setItem(LS, JSON.stringify(rows)); } catch {} };
+function setStatus(t){ $('status').textContent = t; }
+function useLocal(msg){ mode='local'; rows = lsLoad(); setStatus(msg); render(); }
+let sb = null, who = '';
+const patch = rec => { const i = rows.findIndex(r => r.id === rec.id); if (i >= 0) rows[i] = rec; else rows.push(rec); };
+const sbRow = rec => { const {id, updatedAt, ...body} = rec; return {id, expediente: String(body.expediente ?? ''), data: body, updated_by: who}; };
+const sbErr = e => { const err = new Error(e.message || 'Error de base de datos'); if (/row-level security|permission/i.test(e.message||'')) err.code = 'invalid_argument'; return err; };
+async function saveMany(recs){
+  if (mode !== 'sb') { for (const r of recs) await save(r); return; }
+  for (const r of recs) { r.id = r.id || crypto.randomUUID(); r.updatedAt = new Date().toISOString(); }
+  for (let i = 0; i < recs.length; i += 200) {
+    const {error} = await sb.from('pedidos').upsert(recs.slice(i, i+200).map(sbRow)); if (error) throw sbErr(error);
+    toast(`Importando… ${Math.min(i+200, recs.length)} de ${recs.length}`);
+  }
+  recs.forEach(patch); render();
+}
+async function save(rec){
+  rec.updatedAt = new Date().toISOString();
+  if (mode === 'sb') { rec.id = rec.id || crypto.randomUUID(); const {error} = await sb.from('pedidos').upsert(sbRow(rec)); if (error) throw sbErr(error); patch(rec); render(); return rec.id; }
+  if (mode === 'db') { const ref = rec.id ? col.doc(rec.id) : col.doc(); const {id, ...body} = rec; await ref.set(body); return ref.id; }
+  if (!rec.id) rec.id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  const i = rows.findIndex(r => r.id === rec.id); if (i >= 0) rows[i] = rec; else rows.push(rec);
+  lsSave(); render(); return rec.id;
+}
+async function del(id){
+  if (mode === 'db') { await col.doc(id).delete(); return; }
+  if (mode === 'sb') { const {error} = await sb.from('pedidos').delete().eq('id', id); if (error) throw sbErr(error); rows = rows.filter(r => r.id !== id); render(); return; }
+  rows = rows.filter(r => r.id !== id); lsSave(); render();
+}
+/* ---------- Supabase (GitHub Pages) ---------- */
+const CFG = window.APP_CONFIG || {};
+const DOM = String(CFG.allowedDomain || '').toLowerCase().replace(/^@/, '');
+function loadScript(src){ return new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('No se pudo cargar ' + src)); document.head.append(t); }); }
+async function initSb(){
+  mode = 'cargando'; setStatus('Conectando…');
+  try { await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js'); }
+  catch (e) { setStatus('No se pudo cargar Supabase. Revisa tu conexión.'); return; }
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  let started = false;
+  const go = async session => {
+    if (!session) { showLogin(); return; }
+    who = session.user?.email || '';
+    if (DOM && !who.toLowerCase().endsWith('@' + DOM)) { await sb.auth.signOut(); showLogin(`Solo se permiten correos @${DOM}.`); return; }
+    $('login').classList.remove('open'); $('who').hidden = false; $('whoMail').textContent = who;
+    if (started) return; started = true;
+    const {data, error} = await sb.from('pedidos').select('id,data,updated_at').order('expediente').limit(5000);
+    if (error) { setStatus('No se pudieron leer los pedidos: ' + error.message); started = false; return; }
+    mode = 'sb'; rows = data.map(r => ({...(r.data||{}), id: r.id, updatedAt: r.updated_at}));
+    setStatus(`Base Supabase · ${rows.length} pedidos`); render();
+    sb.channel('pedidos-cambios').on('postgres_changes', {event: '*', schema: 'public', table: 'pedidos'}, p => {
+      if (p.eventType === 'DELETE') rows = rows.filter(r => r.id !== p.old.id);
+      else patch({...(p.new.data||{}), id: p.new.id, updatedAt: p.new.updated_at});
+      render();
+    }).subscribe();
+  };
+  sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_OUT') { location.reload(); return; } setTimeout(() => go(session), 0); });
+  const {data:{session}} = await sb.auth.getSession(); go(session);
+}
+function showLogin(msg){ setStatus('Inicia sesión para ver los pedidos.'); $('loginMsg').textContent = msg || ''; $('login').classList.add('open'); setTimeout(() => $('lgMail').focus(), 30); }
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('lgMail').value.trim().toLowerCase();
+  if (DOM && !email.endsWith('@' + DOM)) { $('loginMsg').textContent = `Usa tu correo @${DOM}.`; return; }
+  $('lgBtn').disabled = true; $('loginMsg').textContent = 'Enviando…';
+  const {error} = await sb.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}});
+  $('lgBtn').disabled = false;
+  $('loginMsg').textContent = error ? 'No se pudo enviar el enlace: ' + error.message : `Listo. Revisa ${email} y abre el enlace para entrar (puede tardar un minuto; revisa también no deseados).`;
+});
+$('outBtn').onclick = () => sb?.auth.signOut();
+function init(){
+if (CFG.supabaseUrl && CFG.supabaseAnonKey) { initSb(); return; }
+if (!window.claude) useLocal('Modo local: los datos se guardan solo en este navegador.');
+else {
+  const timer = setTimeout(() => { if (mode==='cargando') setStatus('La base de datos aún no responde…'); }, 10000);
+  window.claude.use('db').then(d => {
+    if (!d) { clearTimeout(timer); useLocal('Sin base compartida: los datos se guardan solo en este navegador.'); return; }
+    db = d; col = db.collection('pedidos'); mode = 'db';
+    col.onSnapshot(s => {
+      rows = s.docs.map(x => ({...x.data(), id: x.id}));
+      if (!s.metadata.fromCache) { clearTimeout(timer); setStatus(`Base compartida · ${rows.length} pedidos`); }
+      render();
+    }, e => { clearTimeout(timer); setStatus('Se perdió la conexión con la base de datos. Recarga la página.'); });
+  });
+}
+}
+
+/* ---------- table ---------- */
+const COLS = [['expediente','Expediente'],['proyecto','Proyecto','p'],['distribuidor','Distribuidor'],['pais','País'],['fechaIngreso','Ingreso'],['estado','Estado'],['piezas','Piezas','n'],['montoTotal','Monto total','n'],['moneda','Mon.'],['saldo','Saldo','n'],['fechaFacturacion','Facturación']];
+const money = v => isNum(v) ? (+v).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(v ?? '');
+const fdate = v => /^\d{4}-\d\d-\d\d$/.test(v||'') ? v.split('-').reverse().join('/') : String(v ?? '');
+function cell(r,k){ if (k==='montoTotal'||k==='saldo') return money(r[k]); if (/^fecha/.test(k)) return fdate(r[k]); return r[k] ?? ''; }
+function fill(sel, vals, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + vals.map(x=>`<option>${esc(x)}</option>`).join(''); sel.value = vals.includes(v) ? v : ''; }
+function render(){
+  const uniq = k => [...new Set(rows.map(r => String(r[k] ?? '').trim()).filter(Boolean))].sort();
+  fill($('fEstado'), uniq('estado'), 'Todos los estados');
+  fill($('fDist'), uniq('distribuidor'), 'Todos los distribuidores');
+  fill($('fMes'), uniq('mes').reverse(), 'Todos los meses');
+  const q = normH($('q').value), fe = $('fEstado').value, fd = $('fDist').value, fm = $('fMes').value;
+  let list = rows.filter(r => (!fe || String(r.estado??'').trim()===fe) && (!fd || String(r.distribuidor??'').trim()===fd) && (!fm || String(r.mes??'').trim()===fm)
+    && (!q || normH([r.expediente,r.proyecto,r.distribuidor,r.pais,r.comentarios].join(' ')).includes(q)));
+  list.sort((a,b) => { const x=a[sortK]??'', y=b[sortK]??''; return (isNum(x)&&isNum(y) ? x-y : String(x).localeCompare(String(y),'es',{numeric:true})) * sortD; });
+  $('thr').innerHTML = COLS.map(([k,t,c]) => `<th class="${c||''}" data-k="${k}" scope="col">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('');
+  $('tb').innerHTML = list.map(r => `<tr class="${esc(r.etiqueta||'')}" data-id="${esc(r.id)}" tabindex="0">${COLS.map(([k,,c]) => k==='estado' ? `<td><span class="pill">${esc(cell(r,k))}</span></td>` : `<td class="${c||''}${k==='expediente'?' e':''}">${esc(cell(r,k))}</td>`).join('')}</tr>`).join('');
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = rows.length ? 'Ningún pedido coincide con los filtros.' : (mode==='cargando' ? 'Cargando pedidos…' : 'Aún no hay pedidos. Carga una OC o importa tu Excel de seguimiento.');
+  const open = rows.filter(r => !/entregado|cancelado/i.test(r.estado||'')).length;
+  const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !/cancel/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
+  const st = [[rows.length,'pedidos'],[open,'en proceso'],['$'+money(owe('USD')),'saldo por cobrar USD'],['₡'+money(owe('CRC')),'saldo por cobrar CRC']];
+  $('stats').innerHTML = st.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+}
+$('thr').addEventListener('click', e => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortD = sortK===k ? -sortD : 1; sortK = k; render(); });
+$('tb').addEventListener('click', e => { const id = e.target.closest('tr')?.dataset.id; const r = rows.find(x => x.id===id); if (r) openEd(r); });
+$('tb').addEventListener('keydown', e => { if (e.key==='Enter') e.target.closest('tr')?.click(); });
+for (const id of ['q','fEstado','fDist','fMes']) $(id).addEventListener('input', render);
+
+/* ---------- editor ---------- */
+function nextExp(){ const n = Math.max(0, ...rows.map(r => +(String(r.expediente||'').match(/^S(\d+)/i)?.[1] || 0))); return 'S' + String(n+1).padStart(5,'0'); }
+function buildFields(){
+  const groups = [...new Set(F.map(f=>f[3]))];
+  $('fields').innerHTML = groups.map(g => `<fieldset><legend>${g}</legend><div class="g">${F.filter(f=>f[3]===g).map(f => {
+    const [k,,t,,w] = f; const id = 'f_'+k; let inp;
+    if (t==='sel') inp = `<select id="${id}">${L[k].map(o=>`<option value="${esc(o)}">${esc(k==='etiqueta'?ETQ[o]:o)}</option>`).join('')}</select>`;
+    else if (t==='area') inp = `<textarea id="${id}" rows="3"></textarea>`;
+    else inp = `<input id="${id}" ${t==='date'?'type="date"':t==='num'?'type="text" inputmode="decimal"':'type="text"'} ${t==='list'?`list="dl_${k}"`:''}>` + (t==='list'?`<datalist id="dl_${k}">${(L[k]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'');
+    return `<label class="${w||''}" id="l_${k}">${esc(lab(f))}${inp}</label>`; }).join('')}</div></fieldset>`).join('');
+}
+buildFields();
+function setVal(k, v){ const e = $('f_'+k); if (!e) return; if (e.tagName==='SELECT' && v && ![...e.options].some(o=>o.value===v)) { const o=document.createElement('option'); o.value=o.textContent=v; e.append(o); } e.value = v ?? ''; }
+function readForm(){ const d = {}; for (const [k,,t] of F) { let v = $('f_'+k).value.trim(); if ((t==='num'||t==='mix') && isNum(v.replace(/,/g,''))) v = +v.replace(/,/g,''); d[k] = v; } return d; }
+function openEd(rec, oc){
+  cur = {id: rec.id || null, oc: oc || rec.oc || null, auto: new Set(rec._auto || [])};
+  for (const [k] of F) setVal(k, rec[k]);
+  for (const [k] of F) $('l_'+k).classList.toggle('auto', cur.auto.has(k));
+  $('edTitle').textContent = rec.id ? `Editar ${rec.expediente || 'pedido'}` : 'Nuevo pedido';
+  $('edSub').textContent = cur.oc?.archivo ? `Desde: ${cur.oc.archivo}` : (rec.updatedAt ? `Última edición: ${new Date(rec.updatedAt).toLocaleString('es-CR')}` : '');
+  $('delBtn').hidden = !rec.id;
+  $('warn').textContent = rec._warn || '';
+  ocInfo();
+  $('ov').classList.add('open'); document.body.style.overflow='hidden';
+  setTimeout(() => $('f_proyecto').focus(), 30);
+  snap();
+}
+function ocInfo(){
+  const o = cur.oc; $('ocBox').hidden = !o; if (!o) return;
+  const kv = [['No. documento',o.documento],['Distribuidor en la OC',o.distribuidorOC],['Empresa / constructora',o.empresa],['Contacto',o.contacto],['Teléfono',o.telefono],['Correo',o.correo],['Recibe',o.recibe],['Dirección de envío',o.direccion],['Ubicación',[o.ciudad,o.estado,o.pais].filter(Boolean).join(', ')],['Línea / modelo / color en la OC',[o.linea,o.modelo,o.color].filter(Boolean).join(' · ')],['Acabado',o.acabado],['Refuerzo',o.refuerzo],['Subtotal de fabricación',money(o.subtotalFab)],['Anticipo según OC',money(o.anticipoOC)]].filter(x=>x[1]);
+  $('ocInfo').innerHTML = `<div class="g">${kv.map(([a,b])=>`<label>${esc(a)}<div>${esc(b)}</div></label>`).join('')}</div>` +
+   (o.items?.length ? `<div class="scroll"><table class="items"><thead><tr><th>Cant.</th><th>Descripción</th><th class="n">Medidas</th><th class="n">P. unit.</th><th class="n">Total</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.cant)}</td><td>${esc(i.desc)}</td><td class="n">${esc(i.ancho??'')} × ${esc(i.alto??'')}</td><td class="n">${esc(money(i.unit))}</td><td class="n">${esc(money(i.total))}</td></tr>`).join('')}</tbody></table></div>` : '');
+}
+function closeEd(){ $('ov').classList.remove('open'); document.body.style.overflow=''; cur = null; snap(); }
+$('xBtn').onclick = $('cBtn').onclick = closeEd;
+$('ov').addEventListener('keydown', e => { if (e.key==='Escape') closeEd(); });
+$('fields').addEventListener('input', e => {
+  const k = e.target.id.slice(2); $('l_'+k)?.classList.remove('auto');
+  if (['montoTotal','anticipo1','anticipo2'].includes(k)) {
+    const d = readForm(); const n = v => v===''?0:(isNum(v)?+v:null); const t=n(d.montoTotal), a=n(d.anticipo1), b=n(d.anticipo2);
+    if (t!==null && a!==null && b!==null && d.montoTotal!=='') setVal('saldo', Math.round((t-a-b)*100)/100);
+  }
+  if (k==='fechaIngreso' && /^\d{4}-\d\d/.test(e.target.value)) setVal('mes', e.target.value.slice(0,7));
+  snap();
+});
+$('ed').addEventListener('submit', async e => {
+  e.preventDefault(); if (!cur) return;
+  const d = readForm();
+  if (!d.expediente || !d.proyecto) { toast('Falta el expediente o el nombre del proyecto.'); return; }
+  const dup = rows.find(r => r.id !== cur.id && String(r.expediente).trim().toUpperCase() === String(d.expediente).trim().toUpperCase());
+  if (dup && !(await ask(`Ya existe el expediente ${d.expediente} (${dup.proyecto}). ¿Guardar de todos modos?`))) return;
+  const rec = {...d, id: cur.id || undefined}; if (cur.oc) rec.oc = cur.oc;
+  $('sBtn').disabled = true;
+  try { await save(rec); toast(`Pedido ${d.expediente} guardado.`); closeEd(); }
+  catch (err) { toast(err?.code==='invalid_argument' ? 'No tienes permiso para editar esta base. Pide acceso de colaborador.' : 'No se pudo guardar: ' + (err?.message||err)); }
+  finally { $('sBtn').disabled = false; }
+});
+$('delBtn').onclick = async () => { if (!cur?.id) return; const d = readForm(); if (!(await ask(`¿Eliminar el pedido ${d.expediente} – ${d.proyecto}? No se puede deshacer.`))) return; try { await del(cur.id); toast('Pedido eliminado.'); closeEd(); } catch(err){ toast('No se pudo eliminar: '+(err?.message||err)); } };
+$('newBtn').onclick = () => { const t = ymd(new Date()); openEd({expediente: nextExp(), fechaIngreso: t, mes: t.slice(0,7), estado:'Ingresado', entregado:'No', moneda:'USD', iva:0}); };
+
+/* ---------- OC upload ---------- */
+async function readWb(file, opts){ const buf = await file.arrayBuffer(); return XLSX.read(buf, {type:'array', ...opts}); }
+async function loadOC(file){
+  if (!file) return;
+  if (!window.XLSX) { toast('No se pudo cargar el lector de Excel. Revisa tu conexión.'); return; }
+  try {
+    const o = parseOC(XLSX, await readWb(file));
+    o.archivo = file.name;
+    const p = ocToPedido(o);
+    p.expediente = nextExp();
+    const auto = Object.keys(p).filter(k => p[k] !== '' && p[k] != null && !['fechaIngreso','mes','estado','entregado','expediente'].includes(k));
+    const w = [];
+    if (o.monedaOC !== 'USD') w.push(`Moneda: la OC no marca USD; se propone ${p.moneda} según el monto.`);
+    if (!p.modulos) w.push('No se encontraron puertas: revisa los módulos.');
+    if (p.color === 'Especial') w.push(`Color en la OC: “${o.color}”.`);
+    const same = rows.find(r => normH(r.proyecto) === normH(p.proyecto) && String(r.montoTotal) === String(p.montoTotal));
+    if (same) w.push(`Atención: ya existe ${same.expediente} con el mismo proyecto y monto.`);
+    p._auto = auto; p._warn = w.length ? 'Revisa: ' + w.join(' ') : '';
+    const {items, ...rest} = o; openEd(p, {...rest, items: items.slice(0,80)});
+  } catch (err) { toast('No se pudo leer la OC: ' + (err?.message || err)); }
+}
+for (const id of ['ocFile','ocFile2']) $(id).addEventListener('change', e => { loadOC(e.target.files[0]); e.target.value=''; });
+const dz = $('drop');
+['dragenter','dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('on'); }));
+['dragleave','drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t==='drop' || !e.relatedTarget) dz.classList.remove('on'); }));
+document.addEventListener('drop', e => { const f = e.dataTransfer?.files?.[0]; if (f) loadOC(f); });
+
+/* ---------- import tracking Excel ---------- */
+$('impFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value=''; if (!file) return;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const wb = XLSX.read(buf, {type:'array', cellDates:true, cellStyles:true});
+    const sn = wb.SheetNames.find(n => normH(n)==='PEDIDOS CR') || wb.SheetNames[0];
+    const reds = redFontRows(XLSX, buf, sn);
+    const ws0 = wb.Sheets[sn];
+    const g = XLSX.utils.sheet_to_json(ws0, {header:1, raw:true, defval:''});
+    const off = XLSX.utils.decode_range(ws0['!ref']).s;
+    const hr = g.findIndex(r => r.some(v => normH(v)==='EXPEDIENTE'));
+    if (hr < 0) throw new Error('No se encontró la fila de encabezados con "Expediente".');
+    const map = {}; g[hr].forEach((h,c) => { const f = F.find(f => normH(f[1])===normH(h) || normH(lab(f))===normH(h)); if (f) map[c] = f; });
+    const have = new Set(rows.map(r => String(r.expediente).trim().toUpperCase()));
+    const news = [], tag = [];
+    const expCol = +Object.keys(map).find(c => map[c][0]==='expediente');
+    for (let i = hr+1; i < g.length; i++) { const r = g[i];
+      const rec = {}; for (const c in map) { let v = r[c]; const [k,,t] = map[c];
+        if (v instanceof Date) v = (t==='date'||/^fecha/.test(k)) ? ymd(v) : (k==='mes' ? ymd(v).slice(0,7) : ymd(v));
+        if (typeof v === 'string') v = v.trim();
+        rec[k] = v; }
+      if (!rec.expediente || !rec.proyecto) continue;
+      if (!rec.etiqueta) { const fc = ws0[XLSX.utils.encode_cell({r: i + off.r, c: expCol + off.c})]?.s?.fgColor || {};
+        const rgb = String(fc.rgb||'').toUpperCase().slice(-6);
+        rec.etiqueta = reds.has(i + off.r + 1) ? 'Cancelado' : rgb==='00B050' ? 'Pendiente' : rgb==='FFFF00' ? 'Preliminar' : (fc.theme===3 || rgb==='215F9A') ? 'Muestra'
+          : (/^cancelad/i.test(String(rec.estado).trim()) || /^cancelad/i.test(String(rec.anticipo1).trim())) ? 'Cancelado' : ''; }
+      if (have.has(String(rec.expediente).trim().toUpperCase())) { const ex = rows.find(x => String(x.expediente).trim().toUpperCase()===String(rec.expediente).trim().toUpperCase()); if (ex && !ex.etiqueta && rec.etiqueta) tag.push({...ex, etiqueta: rec.etiqueta}); continue; }
+      have.add(String(rec.expediente).trim().toUpperCase());
+      for (const [k] of F) if (!(k in rec)) rec[k] = '';
+      news.push(rec);
+    }
+    if (!news.length && tag.length) { for (const t of tag) await save(t); toast(`Se aplicaron los colores del Excel a ${tag.length} pedidos.`); return; }
+    if (!news.length) { toast('No hay pedidos nuevos para importar: todos los expedientes ya existen.'); return; }
+    if (!(await ask(`Se importarán ${news.length} pedidos de la hoja “${sn}”. Los expedientes que ya existen se omiten. ¿Continuar?`))) return;
+    let n = 0;
+    const all = [...news, ...tag];
+    if (mode === 'sb') { await saveMany(all); n = all.length; }
+    else for (const rec of all) { await save(rec); n++; if (n % 10 === 0) toast(`Importando… ${n} de ${all.length}`); }
+    toast(`Importación lista: ${n} pedidos.`);
+  } catch (err) { toast(err?.code==='quota_exceeded' ? 'La base está llena.' : 'No se pudo importar: ' + (err?.message || err)); }
+});
+
+/* ---------- export ---------- */
+$('expBtn').onclick = async () => {
+  if (!window.XLSX) { toast('No se pudo cargar el lector de Excel.'); return; }
+  const list = [...rows].sort((a,b) => String(a.expediente).localeCompare(String(b.expediente),'es',{numeric:true}));
+  const hdr = F.filter(f=>f[0]!=='etiqueta').map(f=>f[1]).concat('Etiqueta de color');
+  const keys = F.filter(f=>f[0]!=='etiqueta').map(f=>f[0]).concat('etiqueta');
+  const aoa = [hdr, ...list.map(r => keys.map(k => { const v = r[k]; if (/^fecha/.test(k) && /^\d{4}-\d\d-\d\d$/.test(v||'')) { const [y,m,d]=v.split('-'); return new Date(+y,+m-1,+d); } if (k==='etiqueta') return v ? ETQ[v] : ''; return v ?? ''; }))];
+  const ws = XLSX.utils.aoa_to_sheet(aoa, {cellDates:true, dateNF:'dd/mm/yyyy'});
+  ws['!cols'] = hdr.map((h,i) => ({wch: i===1||i===keys.length-2 ? 40 : 14}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedidos CR');
+  const name = `Seguimiento de Pedidos ${ymd(new Date())}.xlsx`;
+  const data = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const dl = window.claude ? await window.claude.use('downloads') : null;
+  try {
+    if (dl) { await dl.save({filename: name, data: new Blob([data], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}); }
+    else XLSX.writeFile(wb, name);
+  } catch (err) { toast('No se descargó el archivo.'); }
+};
+
+/* ---------- helpers ---------- */
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',4000); }
+function ask(msg){ return new Promise(res => { $('confMsg').textContent = msg; $('conf').classList.add('open'); $('confYes').focus();
+  const done = v => { $('conf').classList.remove('open'); $('confYes').onclick=$('confNo').onclick=null; res(v); };
+  $('confYes').onclick = () => done(true); $('confNo').onclick = () => done(false); }); }
+
+/* keep an open draft across page updates */
+const hot = window.claude?.hot;
+function snap(){ hot?.snapshot?.(() => cur ? {cur:{id:cur.id, oc:cur.oc, auto:[...cur.auto]}, form: readForm(), warn: $('warn').textContent} : {}); }
+const start = d => { if (d?.cur) { openEd({...d.form, id:d.cur.id, _auto:d.cur.auto, _warn:d.warn}, d.cur.oc); } };
+render();
+init();
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
