@@ -571,8 +571,8 @@ function render(){
   $('empty').hidden = list.length > 0;
   $('empty').textContent = rows.length ? 'Ningún pedido coincide con los filtros.' : (mode==='cargando' ? 'Cargando pedidos…' : 'Aún no hay pedidos. Carga una OC o importa tu Excel de seguimiento.');
   const open = rows.filter(r => !/entregado|cancelado/i.test(r.estado||'')).length;
-  // Saldo por cobrar: pedidos aún no facturados (sin fecha de facturación) y no cancelados.
-  const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !String(r.fechaFacturacion??'').trim() && r.etiqueta!=='Cancelado' && !/cancel/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
+  // Saldo por cobrar: pedidos aún no facturados (sin fecha de facturación), sin cancelados ni preliminares.
+  const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !String(r.fechaFacturacion??'').trim() && !['Cancelado','Preliminar'].includes(r.etiqueta) && !/cancel|prelim/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
   const st = [[rows.length,'pedidos'],[open,'en proceso'],['$'+money(owe('USD')),'saldo por cobrar USD'],['₡'+money(owe('CRC')),'saldo por cobrar CRC']];
   $('stats').innerHTML = st.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 }
