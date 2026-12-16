@@ -48,7 +48,8 @@ input,select,textarea{font:16px "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,
 .filters select{width:auto;flex:0 1 200px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-left:auto}
 
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:75vh;margin-bottom:40px}
+.card.all td.p{min-width:260px}.card.all td.c{white-space:normal;min-width:280px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-weight:700;color:#fff;background:var(--band);cursor:pointer;user-select:none;position:sticky;top:0}
@@ -56,8 +57,7 @@ th.n,td.n{text-align:right}
 td.p{white-space:normal;min-width:220px}
 tbody tr{cursor:pointer}
 tbody tr:hover{outline:2px solid var(--band);outline-offset:-2px}
-:root:not([data-theme=dark]) tbody tr:hover{background:#F0F5F7}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) tbody tr:hover{outline-color:#7fa6e6}}
+tbody tr:hover{background:light-dark(#F0F5F7,#1a2a4d)}
 tr.Cancelado td,tr.Cancelado .pill{color:var(--xred)}
 tr.Pendiente td.e{background:var(--xgreen);color:#000}tr.Preliminar td.e{background:var(--xyellow);color:#000}tr.Muestra td.e{background:var(--xblue);color:#fff;font-weight:700}
 .sw{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border:1px solid var(--line)}
@@ -131,6 +131,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <select id="fEstado" aria-label="Estado"><option value="">Todos los estados</option></select>
     <select id="fDist" aria-label="Distribuidor"><option value="">Todos los distribuidores</option></select>
     <select id="fMes" aria-label="Mes de ingreso"><option value="">Todos los meses</option></select>
+    <select id="fVista" aria-label="Columnas"><option value="">Vista resumida</option><option value="all">Todas las columnas</option></select>
     <div class="legend"><span style="color:var(--xred);font-weight:600">Rojo: proyecto cancelado</span><span><i class="sw" style="background:var(--xgreen)"></i>Verde: monto pendiente de pago</span><span><i class="sw" style="background:var(--xyellow)"></i>Amarillo: preliminar</span><span><i class="sw" style="background:var(--xblue)"></i>Azul: muestra</span></div>
   </div>
   <div class="card scroll"><table class="stack" id="tbl"><thead><tr id="thr"></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
@@ -482,7 +483,10 @@ else {
 const COLS = [['expediente','Expediente'],['proyecto','Proyecto','p'],['distribuidor','Distribuidor'],['pais','País'],['fechaIngreso','Ingreso'],['estado','Estado'],['piezas','Piezas','n'],['montoTotal','Monto total','n'],['moneda','Mon.'],['saldo','Saldo','n'],['fechaFacturacion','Facturación']];
 const money = v => isNum(v) ? (+v).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(v ?? '');
 const fdate = v => /^\d{4}-\d\d-\d\d$/.test(v||'') ? v.split('-').reverse().join('/') : String(v ?? '');
-function cell(r,k){ if (k==='montoTotal'||k==='saldo') return money(r[k]); if (/^fecha/.test(k)) return fdate(r[k]); return r[k] ?? ''; }
+const COLS_ALL = F.filter(f => f[0]!=='etiqueta').map(f => { const [k,,t] = f; return [k, k==='iva' ? 'IVA' : lab(f), (t==='num'||t==='mix') && !/^fecha/.test(k) ? 'n' : (k==='proyecto' ? 'p' : k==='comentarios' ? 'c' : '')]; });
+const MONEY = ['montoMateriales','montoTotal','anticipo1','anticipo2','saldo'];
+const cols = () => $('fVista').value === 'all' ? COLS_ALL : COLS;
+function cell(r,k){ if (MONEY.includes(k)) return money(r[k]); if (k==='iva' && isNum(r[k]) && +r[k] < 1) return Math.round(r[k]*100) + '%'; if (/^fecha/.test(k)) return fdate(r[k]); return r[k] ?? ''; }
 function fill(sel, vals, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + vals.map(x=>`<option>${esc(x)}</option>`).join(''); sel.value = vals.includes(v) ? v : ''; }
 function render(){
   const uniq = k => [...new Set(rows.map(r => String(r[k] ?? '').trim()).filter(Boolean))].sort();
@@ -493,8 +497,9 @@ function render(){
   let list = rows.filter(r => (!fe || String(r.estado??'').trim()===fe) && (!fd || String(r.distribuidor??'').trim()===fd) && (!fm || String(r.mes??'').trim()===fm)
     && (!q || normH([r.expediente,r.proyecto,r.distribuidor,r.pais,r.comentarios].join(' ')).includes(q)));
   list.sort((a,b) => { const x=a[sortK]??'', y=b[sortK]??''; return (isNum(x)&&isNum(y) ? x-y : String(x).localeCompare(String(y),'es',{numeric:true})) * sortD; });
-  $('thr').innerHTML = COLS.map(([k,t,c]) => `<th class="${c||''}" data-k="${k}" scope="col">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('');
-  $('tb').innerHTML = list.map(r => `<tr class="${esc(r.etiqueta||'')}" data-id="${esc(r.id)}" tabindex="0">${COLS.map(([k,,c]) => k==='estado' ? `<td><span class="pill">${esc(cell(r,k))}</span></td>` : `<td class="${c||''}${k==='expediente'?' e':''}">${esc(cell(r,k))}</td>`).join('')}</tr>`).join('');
+  const CC = cols(); $('tbl').closest('.card').classList.toggle('all', CC===COLS_ALL);
+  $('thr').innerHTML = CC.map(([k,t,c]) => `<th class="${c||''}" data-k="${k}" scope="col">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('');
+  $('tb').innerHTML = list.map(r => `<tr class="${esc(r.etiqueta||'')}" data-id="${esc(r.id)}" tabindex="0">${CC.map(([k,,c]) => k==='estado' ? `<td><span class="pill">${esc(cell(r,k))}</span></td>` : `<td class="${c||''}${k==='expediente'?' e':''}">${esc(cell(r,k))}</td>`).join('')}</tr>`).join('');
   $('empty').hidden = list.length > 0;
   $('empty').textContent = rows.length ? 'Ningún pedido coincide con los filtros.' : (mode==='cargando' ? 'Cargando pedidos…' : 'Aún no hay pedidos. Carga una OC o importa tu Excel de seguimiento.');
   const open = rows.filter(r => !/entregado|cancelado/i.test(r.estado||'')).length;
@@ -506,6 +511,8 @@ $('thr').addEventListener('click', e => { const k = e.target.closest('th')?.data
 $('tb').addEventListener('click', e => { const id = e.target.closest('tr')?.dataset.id; const r = rows.find(x => x.id===id); if (r) openEd(r); });
 $('tb').addEventListener('keydown', e => { if (e.key==='Enter') e.target.closest('tr')?.click(); });
 for (const id of ['q','fEstado','fDist','fMes']) $(id).addEventListener('input', render);
+try { $('fVista').value = localStorage.getItem('seguimiento-vista') || ''; } catch {}
+$('fVista').addEventListener('input', () => { try { localStorage.setItem('seguimiento-vista', $('fVista').value); } catch {} render(); });
 
 /* ---------- editor ---------- */
 function nextExp(){ const n = Math.max(0, ...rows.map(r => +(String(r.expediente||'').match(/^S(\d+)/i)?.[1] || 0))); return 'S' + String(n+1).padStart(5,'0'); }
