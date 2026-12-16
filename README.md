@@ -1,5 +1,7 @@
 # Seguimiento de pedidos
 
+**App:** <https://modumex.github.io/Seguimiento-de-Pedidos-CR/> · **Repositorio:** <https://github.com/MODUMEX/Seguimiento-de-Pedidos-CR>
+
 App web para Administración: se sube la orden de compra (Excel del distribuidor) y se llenan solos los campos del seguimiento de pedidos. Los pedidos se pueden editar, filtrar y exportar a Excel.
 
 - **Página:** GitHub Pages (gratis).
@@ -40,21 +42,21 @@ window.APP_CONFIG = {
 
 ### 3. Subir a GitHub y activar GitHub Pages
 1. Crea una cuenta en <https://github.com> si no tienes.
-2. **New repository** → nombre `seguimiento-pedidos`. Puede ser **Private** solo si tienes un plan de pago de GitHub; con el plan gratis, GitHub Pages necesita que el repositorio sea **Public**. Que el código sea público no expone los pedidos: los datos están en Supabase y solo los ve quien entra con un correo de la empresa.
+2. **New repository** en la organización MODUMEX → nombre `Seguimiento-de-Pedidos-CR`. Puede ser **Private** solo si tienes un plan de pago de GitHub; con el plan gratis, GitHub Pages necesita que el repositorio sea **Public**. Que el código sea público no expone los pedidos: los datos están en Supabase y solo los ve quien entra con un correo de la empresa.
 3. Sube los archivos de esta carpeta (o usa los comandos de abajo).
 4. En el repositorio: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
-5. Al minuto la app queda en `https://TU-USUARIO.github.io/seguimiento-pedidos/`.
+5. Al minuto la app queda en `https://modumex.github.io/Seguimiento-de-Pedidos-CR/`.
 
 Desde PowerShell, dentro de esta carpeta (el repositorio local ya está creado):
 
 ```powershell
-git remote add origin https://github.com/TU-USUARIO/seguimiento-pedidos.git
+git remote add origin https://github.com/MODUMEX/Seguimiento-de-Pedidos-CR.git
 git push -u origin main
 ```
 
 ### 4. Decirle a Supabase cuál es la página
 En Supabase → **Authentication → URL Configuration**:
-- **Site URL:** `https://TU-USUARIO.github.io/seguimiento-pedidos/`
+- **Site URL:** `https://modumex.github.io/Seguimiento-de-Pedidos-CR/`
 - **Redirect URLs:** agrega esa misma dirección.
 
 Sin esto, el enlace del correo no regresa a la app.
