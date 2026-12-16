@@ -8,5 +8,7 @@
 window.APP_CONFIG = {
   supabaseUrl: 'https://yvttjjtdfsbgnszbfejs.supabase.co',
   supabaseAnonKey: 'sb_publishable_juxzq8fUieJ7nkeLi-iFRQ_9WhuB5t6',  // clave "publishable" (pública)
-  allowedDomain: 'modumex.com'
+  allowedDomain: 'modumex.com',
+  // Quién ve el botón "Usuarios". La seguridad real está en supabase/functions/admin-users (lista ADMINS).
+  adminEmail: 'dlizano@modumex.com'
 };

@@ -5,7 +5,7 @@
 App web para Administración: se sube la orden de compra (Excel del distribuidor) y se llenan solos los campos del seguimiento de pedidos. Los pedidos se pueden editar, filtrar y exportar a Excel.
 
 - **Página:** GitHub Pages (gratis).
-- **Base de datos e inicio de sesión:** Supabase (plan gratis). Se entra con un enlace que llega al correo de la empresa, sin contraseña.
+- **Base de datos e inicio de sesión:** Supabase (plan gratis). Se entra con correo y contraseña asignados por la administración.
 
 ## Archivos
 
@@ -68,6 +68,12 @@ Sin esto, el enlace del correo no regresa a la app.
 Listo: comparte la dirección con el equipo. Cada persona entra con su propio correo de la empresa.
 
 ---
+
+## Usuarios y contraseñas
+- Solo la administración (`dlizano@modumex.com`) crea usuarios. El registro libre está desactivado en Supabase.
+- En la app, la administración ve el botón **Usuarios** arriba a la derecha. Ahí escribe el correo `@modumex.com` y una contraseña (o pulsa **Generar**) y luego **Guardar**: si el usuario no existe se crea, y si ya existe se le cambia la contraseña. También se puede eliminar un usuario.
+- Cada persona entra con su correo y contraseña. Si la olvida, la administración se la cambia, o la persona puede pedir **Recibir un enlace por correo**.
+- La gestión de usuarios la hace la función `supabase/functions/admin-users` (Edge Function), que tiene la llave de servicio en el servidor y comprueba que quien llama sea la administración. Para agregar otra administradora, edita `ADMINS` en esa función (y vuelve a publicarla en Supabase) y `adminEmail` en `config.js`.
 
 ## Bueno saber
 - **Límite de correos:** el envío de correos que trae Supabase está pensado para pruebas y permite pocos correos por hora. Para un equipo pequeño alcanza, porque la sesión dura semanas. Si se queda corto, en **Authentication → Emails → SMTP Settings** se puede conectar el correo de la empresa (Microsoft 365).
