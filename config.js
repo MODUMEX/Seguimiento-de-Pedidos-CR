@@ -6,7 +6,7 @@
 //
 // Si supabaseUrl queda vacío, la app funciona en "modo local" (datos solo en este navegador).
 window.APP_CONFIG = {
-  supabaseUrl: '',        // ej. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: '',    // ej. 'eyJhbGciOi...'
+  supabaseUrl: 'https://yvttjjtdfsbgnszbfejs.supabase.co',
+  supabaseAnonKey: 'sb_publishable_juxzq8fUieJ7nkeLi-iFRQ_9WhuB5t6',  // clave "publishable" (pública)
   allowedDomain: 'modumex.com'
 };

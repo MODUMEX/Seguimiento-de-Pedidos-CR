@@ -23,9 +23,9 @@ App web para Administración: se sube la orden de compra (Excel del distribuidor
 3. Abre **SQL Editor → New query**, pega todo el contenido de `supabase/schema.sql` y pulsa **Run**. Debe decir *Success*.
 4. Ve a **Project Settings → API** y copia:
    - **Project URL** (algo como `https://xxxx.supabase.co`)
-   - **anon public key**
+   - **Publishable key** (empieza con `sb_publishable_`; en proyectos viejos se llama *anon public key*)
 
-   No copies la *service_role key*: esa nunca va en la página.
+   No copies la *secret key* ni la *service_role key*: esas nunca van en la página.
 
 ### 2. Conectar la app
 Abre `config.js` y pega los dos valores:
