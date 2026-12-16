@@ -22,6 +22,9 @@ header{background:var(--band);color:#fff}
 .top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px 0}
 .top h1{font-size:clamp(28px,4vw,40px)}
 .top p{margin:4px 0 0;color:#c6d0ea;font-size:15px}
+#who{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding-top:12px;font-size:14px;color:#c6d0ea}
+#who button{min-height:36px;padding:0 12px;font-size:14px}
+#who+.top{padding-top:8px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 button,.btn{font:600 15px "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,sans-serif;border-radius:10px;border:1px solid transparent;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
@@ -104,8 +107,9 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <header><div class="wrap">
+  <div id="who" hidden><span id="whoMail"></span><button type="button" class="ghost" id="outBtn">Cerrar sesión</button></div>
   <div class="top">
-    <div><h1>Seguimiento de pedidos</h1><p>Sube la orden de compra y revisa los datos antes de guardar. <span id="status">Conectando…</span> <span id="who" hidden>· <span id="whoMail"></span> <button type="button" class="ghost" id="outBtn" style="min-height:32px;padding:0 10px;font-size:13px">Cerrar sesión</button></span></p></div>
+    <div><h1>Seguimiento de pedidos</h1><p>Sube la orden de compra y revisa los datos antes de guardar. <span id="status">Conectando…</span></p></div>
     <div class="acts">
       <label class="btn pri" id="upBtn">Cargar OC<input type="file" id="ocFile" accept=".xlsx,.xlsm,.xls"></label>
       <button class="ghost" id="newBtn" type="button">Nuevo sin OC</button>
@@ -437,7 +441,7 @@ async function initSb(){
     const {data, error} = await sb.from('pedidos').select('id,data,updated_at').order('expediente').limit(5000);
     if (error) { setStatus('No se pudieron leer los pedidos: ' + error.message); started = false; return; }
     mode = 'sb'; rows = data.map(r => ({...(r.data||{}), id: r.id, updatedAt: r.updated_at}));
-    setStatus(`Base Supabase · ${rows.length} pedidos`); render();
+    setStatus(''); render();
     sb.channel('pedidos-cambios').on('postgres_changes', {event: '*', schema: 'public', table: 'pedidos'}, p => {
       if (p.eventType === 'DELETE') rows = rows.filter(r => r.id !== p.old.id);
       else patch({...(p.new.data||{}), id: p.new.id, updatedAt: p.new.updated_at});
