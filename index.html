@@ -60,6 +60,8 @@ tbody tr{cursor:default}
 #tb td:not(.e):hover{box-shadow:inset 0 0 0 1px var(--line)}
 #tb td.ed{padding:2px 4px;box-shadow:inset 0 0 0 2px var(--xgreen)}
 #tb td.ed input,#tb td.ed select{width:100%;min-width:110px;min-height:34px;padding:2px 6px;font:inherit}
+#tb td.ed .fact{display:flex;gap:4px;align-items:center}#tb td.ed .fact button{min-height:34px;padding:0 8px;font-size:13px;white-space:nowrap}
+.factF{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.factF input[type=date]{flex:1;min-width:150px}.factF .chk{display:flex;gap:6px;align-items:center;font-weight:400;white-space:nowrap}.factF .chk input{width:auto;min-height:0}
 #tb td.ok{animation:okf 1.2s}@keyframes okf{from{background:rgba(0,176,80,.35)}}
 tbody tr:hover{outline:2px solid var(--band);outline-offset:-2px}
 tbody tr:hover{background:light-dark(#F0F5F7,#1a2a4d)}
@@ -413,7 +415,7 @@ const F = [
  ['modulos','Modulos','num','Producto'],['piezas','piezas','num','Producto'],['m2','m2','num','Producto'],
  ['montoMateriales','Monto en materiales','num','Montos y pagos'],['montoTotal','Monto total del pedido ','num','Montos y pagos'],['iva','IVA','num','Montos y pagos'],['moneda','Moneda','sel','Montos y pagos'],
  ['anticipo1','Monto Anticipo 1 ','mix','Montos y pagos'],['fechaAnticipo1','Fecha de anticipo 1','date','Montos y pagos'],['anticipo2','Monto Anticipo 2 ','mix','Montos y pagos'],['fechaAnticipo2','Fecha anticipo 2 ','date','Montos y pagos'],
- ['saldo','Saldo x cobrar','mix','Montos y pagos'],['fechaFacturacion','Fecha de facturación ','mix','Montos y pagos'],['fechaCarga','Fecha de carga y documentación ','mix','Montos y pagos','w2'],
+ ['saldo','Saldo x cobrar','mix','Montos y pagos'],['fechaFacturacion','Fecha de facturación ','fact','Montos y pagos'],['fechaCarga','Fecha de carga y documentación ','mix','Montos y pagos','w2'],
  ['comentarios','Comentarios especiales','area','Comentarios','wf']
 ];
 const UI = {linea:'Línea',proyecto:'Nombre del proyecto',entregado:'Entregado al cliente',montoTotal:'Monto total del pedido',anticipo1:'Monto anticipo 1',anticipo2:'Monto anticipo 2',fechaAnticipo2:'Fecha de anticipo 2',fechaFacturacion:'Fecha de facturación',fechaCarga:'Fecha de carga y documentación',modulos:'Módulos',piezas:'Piezas',iva:'IVA (0.13 = 13%)'};
@@ -579,7 +581,7 @@ function render(){
   $('empty').textContent = rows.length ? 'Ningún pedido coincide con los filtros.' : (mode==='cargando' ? 'Cargando pedidos…' : 'Aún no hay pedidos. Carga una OC o importa tu Excel de seguimiento.');
   const open = rows.filter(r => !/entregado|cancelado/i.test(r.estado||'')).length;
   // Saldo por cobrar: pedidos aún no facturados (sin fecha de facturación), sin cancelados ni preliminares.
-  const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !String(r.fechaFacturacion??'').trim() && !['Cancelado','Preliminar'].includes(r.etiqueta) && !/cancel|prelim/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
+  const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !isFechaISO(r.fechaFacturacion) && !['Cancelado','Preliminar'].includes(r.etiqueta) && !/cancel|prelim/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
   const st = [[rows.length,'pedidos'],[open,'en proceso'],['$'+money(owe('USD')),'saldo por cobrar USD'],['₡'+money(owe('CRC')),'saldo por cobrar CRC']];
   $('stats').innerHTML = st.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 }
@@ -605,13 +607,22 @@ function inlineEdit(td, r){
     if (t === 'date') inp.type = 'date';
     else { inp.type = 'text'; if (t === 'num' || MONEY.includes(k)) inp.inputMode = 'decimal'; if (t === 'list') inp.setAttribute('list', 'dl_' + k); }
   }
-  inp.value = t === 'date' ? (/^\d{4}-\d\d-\d\d/.test(String(raw)) ? String(raw).slice(0,10) : '') : (typeof raw === 'number' ? String(Math.round(raw*100)/100) : String(raw));
+  let box = inp;
+  if (t === 'fact') {
+    inp = document.createElement('input'); inp.type = 'date';
+    const sinB = document.createElement('button'); sinB.type = 'button'; sinB.className = 'sec'; sinB.textContent = 'Sin factura';
+    sinB.addEventListener('mousedown', e => e.preventDefault());
+    sinB.addEventListener('click', () => { inp.dataset.sin = '1'; finish(true); });
+    box = document.createElement('span'); box.className = 'fact'; box.append(inp, sinB);
+  }
+  inp.value = (t === 'date' || t === 'fact') ? (/^\d{4}-\d\d-\d\d/.test(String(raw)) ? String(raw).slice(0,10) : '') : (typeof raw === 'number' ? String(Math.round(raw*100)/100) : String(raw));
   inp.setAttribute('aria-label', lab(F.find(f => f[0]===k)));
-  inl = {td, r, k}; td.classList.add('ed'); td.replaceChildren(inp); inp.focus(); inp.select?.();
+  inl = {td, r, k}; td.classList.add('ed'); td.replaceChildren(box); inp.focus(); inp.select?.();
   let done = false;
   const finish = async (keep, move) => {
     if (done) return; done = true;
     let v = inp.value.trim();
+    if (t === 'fact') v = inp.dataset.sin ? 'Sin factura' : (v || raw);
     if ((t === 'num' || t === 'mix') && isNum(v.replace(/,/g,''))) v = +v.replace(/,/g,'');
     const changed = keep && String(v) !== String(raw) && !(typeof raw === 'number' && v === Math.round(raw*100)/100);
     inl = null;
@@ -656,12 +667,14 @@ function buildFields(){
     const [k,,t,,w] = f; const id = 'f_'+k; let inp;
     if (t==='sel') inp = `<select id="${id}">${L[k].map(o=>`<option value="${esc(o)}">${esc(k==='etiqueta'?ETQ[o]:o)}</option>`).join('')}</select>`;
     else if (t==='area') inp = `<textarea id="${id}" rows="3"></textarea>`;
+    else if (t==='fact') inp = `<span class="factF"><input id="${id}" type="date"><span class="chk"><input type="checkbox" id="f_sinFact" aria-label="Sin factura">Sin factura</span></span>`;
     else inp = `<input id="${id}" ${t==='date'?'type="date"':t==='num'?'type="text" inputmode="decimal"':'type="text"'} ${t==='list'?`list="dl_${k}"`:''}>` + (t==='list'?`<datalist id="dl_${k}">${(L[k]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'');
     return `<label class="${w||''}" id="l_${k}">${esc(lab(f))}${inp}</label>`; }).join('')}</div></fieldset>`).join('');
 }
 buildFields();
-function setVal(k, v){ const e = $('f_'+k); if (!e) return; if (e.tagName==='SELECT' && v && ![...e.options].some(o=>o.value===v)) { const o=document.createElement('option'); o.value=o.textContent=v; e.append(o); } e.value = v ?? ''; }
-function readForm(){ const d = {}; for (const [k,,t] of F) { let v = $('f_'+k).value.trim(); if ((t==='num'||t==='mix') && isNum(v.replace(/,/g,''))) v = +v.replace(/,/g,''); d[k] = v; } return d; }
+const isFechaISO = v => /^\d{4}-\d\d-\d\d/.test(String(v ?? ''));
+function setVal(k, v){ if (k==='fechaFacturacion') { const d = isFechaISO(v) ? String(v).slice(0,10) : ''; $('f_fechaFacturacion').value = d; $('f_sinFact').checked = !d; $('f_sinFact').dataset.orig = d ? '' : String(v ?? '').trim(); return; } const e = $('f_'+k); if (!e) return; if (e.tagName==='SELECT' && v && ![...e.options].some(o=>o.value===v)) { const o=document.createElement('option'); o.value=o.textContent=v; e.append(o); } e.value = v ?? ''; }
+function readForm(){ const d = {}; for (const [k,,t] of F) { let v = $('f_'+k).value.trim(); if ((t==='num'||t==='mix') && isNum(v.replace(/,/g,''))) v = +v.replace(/,/g,''); d[k] = v; } d.fechaFacturacion = $('f_fechaFacturacion').value || $('f_sinFact').dataset.orig || 'Sin factura'; return d; }
 function openEd(rec, oc){
   cur = {id: rec.id || null, oc: oc || rec.oc || null, auto: new Set(rec._auto || [])};
   for (const [k] of F) setVal(k, rec[k]);
@@ -684,6 +697,10 @@ function ocInfo(){
 function closeEd(){ $('ov').classList.remove('open'); document.body.style.overflow=''; cur = null; snap(); }
 $('xBtn').onclick = $('cBtn').onclick = closeEd;
 $('ov').addEventListener('keydown', e => { if (e.key==='Escape') closeEd(); });
+$('fields').addEventListener('change', e => {
+  if (e.target.id==='f_sinFact' && e.target.checked) $('f_fechaFacturacion').value = '';
+  if (e.target.id==='f_fechaFacturacion') $('f_sinFact').checked = !e.target.value;
+});
 $('fields').addEventListener('input', e => {
   const k = e.target.id.slice(2); $('l_'+k)?.classList.remove('auto');
   if (['montoTotal','anticipo1','anticipo2'].includes(k)) {
