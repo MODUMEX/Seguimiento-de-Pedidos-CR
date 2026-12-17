@@ -14,6 +14,41 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+
+.tabs{display:flex;gap:4px;margin-top:-6px}
+.tabs button{background:transparent;color:#c6d0ea;border:0;border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:0 14px;font-size:16px}
+.tabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--acc)}
+.tabs button:hover{color:#fff}
+:root{--bar:light-dark(#215F9A,#5b9bd5)}
+.dhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:22px 0 6px}
+.dhead p{margin:0;color:var(--mut);font-size:14px}
+.dhead select{width:auto;min-height:44px}
+.dsec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin:16px 0}
+.dsec h2{font-size:22px}.dsec h3{font-size:17px;margin:18px 0 8px}
+.dsub{margin:4px 0 0;color:var(--mut);font-size:14px}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin:14px 0 4px}
+.kpis b{display:block;font:700 24px "Aptos Display","Aptos","Segoe UI",Calibri,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.kpis span{color:var(--mut);font-size:13px}
+.chart{position:relative;margin:8px 0}
+.chart svg{display:block;width:100%;height:auto;max-height:300px;overflow:visible}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--mut);font-size:12px}
+.chart .b{fill:var(--bar);pointer-events:none}
+.chart .hit{fill:transparent;cursor:default}
+.chart .hit:hover+.b,.chart .b.on{filter:brightness(1.25)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;z-index:2}
+.mx{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.mx th,.mx td{padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mx thead th{position:static;background:var(--band);color:#fff;text-align:right}
+.mx thead th:first-child,.mx tbody th{text-align:left}
+.mx td{text-align:right}
+.mx tbody th,.mx tfoot th{position:static;background:transparent;color:inherit}
+.mx tbody th{font-weight:600}
+.mx tfoot td,.mx tfoot th{font-weight:700;border-top:2px solid var(--line)}
+.mx td.z{color:var(--mut)}
+.pend tr.grp th,.pend tr.grp td{background:light-dark(#eef2f8,#18264a);font-weight:700}
+.pend td.l{text-align:left}.pend td.l:nth-child(2){white-space:normal;min-width:180px}
+.dnote{font-size:13px;color:var(--mut);margin:6px 0 12px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Aptos Narrow","Aptos","Segoe UI",Calibri,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Aptos Display","Aptos","Segoe UI",Calibri,Arial,sans-serif;line-height:1.1;margin:0}
 .scroll{overflow-x:auto}
@@ -138,9 +173,16 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     </div>
   </div>
   <div class="stats" id="stats"></div>
+  <nav class="tabs" role="tablist" aria-label="Secciones"><button type="button" role="tab" id="tabSeg" aria-selected="true" aria-controls="pSeg">Seguimiento de pedidos</button><button type="button" role="tab" id="tabDash" aria-selected="false" aria-controls="pDash">Dashboard</button></nav>
 </div></header>
 
 <main class="wrap">
+<div id="pDash" role="tabpanel" aria-labelledby="tabDash" hidden>
+  <div class="dhead"><p>Solo lectura: los datos salen de la pestaña Seguimiento de pedidos. Para corregir algo, edítalo allá.</p>
+    <select id="dYear" aria-label="Año"></select></div>
+  <div id="dBody"></div>
+</div>
+<div id="pSeg" role="tabpanel" aria-labelledby="tabSeg">
   <div id="drop">
     <div><h2>Arrastra aquí la orden de compra</h2><p>Excel .xlsm o .xlsx del distribuidor. Los campos detectados se marcan en color para que los revises.</p></div>
     <label class="btn pri">Elegir archivo<input type="file" id="ocFile2" accept=".xlsx,.xlsm,.xls"></label>
@@ -155,6 +197,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="legend"><span style="color:var(--xred);font-weight:600">Rojo: proyecto cancelado</span><span><i class="sw" style="background:var(--xgreen)"></i>Verde: monto pendiente de pago</span><span><i class="sw" style="background:var(--xyellow)"></i>Amarillo: preliminar</span><span><i class="sw" style="background:var(--xblue)"></i>Azul: muestra</span><span style="color:var(--mut)">Haz clic en una celda para editarla (Enter o Tab guarda, Esc cancela). Clic en el expediente abre el pedido completo.</span></div>
   </div>
   <div class="card scroll"><table class="stack" id="tbl"><thead><tr id="thr"></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
+</div>
 </main>
 
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="edTitle">
@@ -584,6 +627,7 @@ function render(){
   const owe = m => rows.filter(r => String(r.moneda||'').trim()===m && isNum(r.saldo) && +r.saldo>0 && !isFechaISO(r.fechaFacturacion) && !['Cancelado','Preliminar'].includes(r.etiqueta) && !/cancel|prelim/i.test(r.estado||'')).reduce((s,r)=>s + +r.saldo,0);
   const st = [[rows.length,'pedidos'],[open,'en proceso'],['$'+money(owe('USD')),'saldo por cobrar USD'],['₡'+money(owe('CRC')),'saldo por cobrar CRC']];
   $('stats').innerHTML = st.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  if (typeof renderDash === 'function') renderDash();
 }
 $('thr').addEventListener('click', e => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortD = sortK===k ? -sortD : 1; sortK = k; render(); });
 /* ---------- edición directa en la tabla ---------- */
@@ -658,6 +702,82 @@ function inlineEdit(td, r){
 for (const id of ['q','fEstado','fDist','fMes']) $(id).addEventListener('input', render);
 try { $('fVista').value = localStorage.getItem('seguimiento-vista') || ''; } catch {}
 $('fVista').addEventListener('input', () => { try { localStorage.setItem('seguimiento-vista', $('fVista').value); } catch {} render(); });
+
+/* ---------- dashboard (solo lectura) ---------- */
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const SYM = {CRC:'₡', USD:'$'};
+const fuera = r => ['Cancelado','Preliminar'].includes(r.etiqueta) || /cancel|prelim/i.test(r.estado||'');
+const ymOf = r => { for (const v of [r.fechaIngreso, r.mes]) { const m = String(v ?? '').match(/^(\d{4})-(\d\d)/); if (m) return [+m[1], +m[2]]; } return null; };
+const mon = r => String(r.moneda||'').trim().toUpperCase();
+const pendiente = r => isNum(r.saldo) && +r.saldo > 0 && !isFechaISO(r.fechaFacturacion) && !fuera(r);
+const short = (v, c) => { const a = Math.abs(v), sy = SYM[c]; return a >= 1e6 ? sy + (v/1e6).toLocaleString('es-CR',{maximumFractionDigits:1}) + ' M' : a >= 1e3 ? sy + (v/1e3).toLocaleString('es-CR',{maximumFractionDigits:0}) + ' mil' : sy + Math.round(v); };
+const amt = (v, c) => SYM[c] + money(v);
+function niceMax(v){ if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function barChart(vals, c, year){
+  const W = 760, H = 240, L = 64, B = 26, T = 10, pw = W - L - 8, ph = H - B - T, mx = niceMax(Math.max(...vals)), bw = pw / 12;
+  const y = v => T + ph - (v / mx) * ph;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = mx * i / 4, yy = y(v); g += `<line class="gl" x1="${L}" x2="${W-8}" y1="${yy}" y2="${yy}"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${esc(i ? short(v, c) : '0')}</text>`; }
+  const bars = vals.map((v, i) => { const x = L + i*bw + bw*0.18, w = bw*0.64, h = Math.max(0, T + ph - y(v)), r = Math.min(4, h/2, w/2);
+    const d = h > 0 ? `M${x},${T+ph} V${T+ph-h+r} Q${x},${T+ph-h} ${x+r},${T+ph-h} H${x+w-r} Q${x+w},${T+ph-h} ${x+w},${T+ph-h+r} V${T+ph} Z` : '';
+    return `<rect class="hit" x="${L+i*bw}" y="${T}" width="${bw}" height="${ph}" data-i="${i}"/>${d ? `<path class="b" d="${d}"/>` : ''}<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${MESES[i]}</text>`; }).join('');
+  return `<div class="chart" data-c="${c}" data-y="${year}" data-v="${vals.join(',')}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ventas por mes en ${c}, ${year}">${g}${bars}</svg><div class="tip" hidden></div></div>`;
+}
+function renderDash(){
+  if ($('pDash').hidden) return;
+  const years = [...new Set(rows.map(ymOf).filter(Boolean).map(x => x[0]))].sort((a,b) => b-a);
+  const cy = new Date().getFullYear(); if (!years.includes(cy)) years.unshift(cy);
+  const sel = $('dYear'), keep = +sel.value || (years.includes(cy) ? cy : years[0]);
+  sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join(''); sel.value = keep; const year = +sel.value;
+  let html = '';
+  for (const c of ['CRC','USD']) {
+    const list = rows.filter(r => mon(r) === c && !fuera(r) && isNum(r.montoTotal) && ymOf(r)?.[0] === year);
+    const byD = {}; const tot = Array(12).fill(0), cnt = Array(12).fill(0);
+    for (const r of list) { const m = ymOf(r)[1]-1, d = String(r.distribuidor||'Sin distribuidor').trim(); (byD[d] ||= {v:Array(12).fill(0), n:Array(12).fill(0)}); byD[d].v[m] += +r.montoTotal; byD[d].n[m]++; tot[m] += +r.montoTotal; cnt[m]++; }
+    const total = tot.reduce((a,b)=>a+b,0), dists = Object.entries(byD).sort((a,b) => b[1].v.reduce((x,y)=>x+y,0) - a[1].v.reduce((x,y)=>x+y,0));
+    const cellMax = Math.max(1, ...dists.flatMap(([,o]) => o.v));
+    const shade = v => v > 0 ? ` style="background:color-mix(in srgb, var(--bar) ${Math.round(8 + 37 * v / cellMax)}%, transparent)"` : '';
+    const nameC = c === 'CRC' ? 'colones (CRC)' : 'dólares (USD)';
+    html += `<section class="dsec" aria-labelledby="h${c}"><h2 id="h${c}">Vendido en ${nameC} · ${year}</h2>
+      <p class="dsub">${c === 'CRC' ? 'Pedidos facturados en colones (por ejemplo Alumas y Dicoma Costa Rica).' : 'Pedidos facturados en dólares.'} Monto total del pedido por mes de ingreso; no incluye cancelados ni preliminares.</p>
+      <div class="kpis"><div><b>${esc(amt(total, c))}</b><span>vendido en ${year}</span></div><div><b>${list.length}</b><span>pedidos</span></div><div><b>${dists.length}</b><span>distribuidores</span></div></div>
+      ${list.length ? barChart(tot, c, year) + `<h3>Por distribuidor y mes</h3><div class="scroll"><table class="mx"><thead><tr><th scope="col">Distribuidor</th>${MESES.map(m => `<th scope="col">${m}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${dists.map(([d,o]) => `<tr><th scope="row">${esc(d)}</th>${o.v.map((v,i) => `<td${shade(v)}${v ? ` title="${esc(d)} · ${MESES[i]} ${year}: ${esc(amt(v,c))} (${o.n[i]} pedido${o.n[i]>1?'s':''})"` : ' class="z"'}>${v ? esc(short(v,c)) : '–'}</td>`).join('')}<td>${esc(amt(o.v.reduce((a,b)=>a+b,0), c))}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th>${tot.map(v => `<td>${v ? esc(short(v,c)) : '–'}</td>`).join('')}<td>${esc(amt(total,c))}</td></tr></tfoot></table></div>` : `<p class="dnote">No hay pedidos en ${c} con fecha de ingreso en ${year}.</p>`}
+    </section>`;
+  }
+  // pendientes (todos los años)
+  html += `<section class="dsec" aria-labelledby="hPend"><h2 id="hPend">Saldos pendientes por distribuidor</h2><p class="dsub">Pedidos con saldo por cobrar que aún no se facturan, de todos los años. No incluye cancelados ni preliminares.</p>`;
+  for (const c of ['CRC','USD']) {
+    const list = rows.filter(r => mon(r) === c && pendiente(r));
+    const g = {}; for (const r of list) (g[String(r.distribuidor||'Sin distribuidor').trim()] ||= []).push(r);
+    const groups = Object.entries(g).map(([d, rs]) => [d, rs.sort((a,b) => String(b.expediente).localeCompare(String(a.expediente), 'es', {numeric:true})), rs.reduce((s,r) => s + +r.saldo, 0)]).sort((a,b) => b[2]-a[2]);
+    const total = groups.reduce((s,x) => s + x[2], 0);
+    const ant = r => [r.anticipo1, r.anticipo2].filter(isNum).reduce((s,v) => s + +v, 0);
+    html += `<h3>En ${c === 'CRC' ? 'colones' : 'dólares'} · ${esc(amt(total, c))} en ${list.length} pedido${list.length===1?'':'s'}</h3>` + (list.length ? `<div class="scroll"><table class="mx pend"><thead><tr><th scope="col">Distribuidor / expediente</th><th scope="col" style="text-align:left">Proyecto</th><th scope="col" style="text-align:left">País</th><th scope="col" style="text-align:left">Ingreso</th><th scope="col" style="text-align:left">Estado</th><th scope="col">Monto total</th><th scope="col">Anticipos</th><th scope="col">Saldo</th></tr></thead><tbody>${groups.map(([d, rs, sub]) => `<tr class="grp"><th scope="rowgroup" colspan="7">${esc(d)} · ${rs.length} pedido${rs.length===1?'':'s'}</th><td>${esc(amt(sub,c))}</td></tr>${rs.map(r => `<tr><th scope="row" style="font-weight:400">${esc(r.expediente)}</th><td class="l">${esc(r.proyecto)}</td><td class="l">${esc(r.pais)}</td><td class="l">${esc(fdate(r.fechaIngreso))}</td><td class="l">${esc(r.estado)}</td><td>${esc(money(r.montoTotal))}</td><td>${esc(money(ant(r)))}</td><td>${esc(money(r.saldo))}</td></tr>`).join('')}`).join('')}</tbody><tfoot><tr><th scope="row" colspan="7">Total pendiente en ${c}</th><td>${esc(amt(total,c))}</td></tr></tfoot></table></div>` : '<p class="dnote">No hay saldos pendientes.</p>');
+  }
+  html += '</section>';
+  $('dBody').innerHTML = html;
+}
+$('dBody').addEventListener('mousemove', e => {
+  const ch = e.target.closest('.chart'); if (!ch) return; const tip = ch.querySelector('.tip'), h = e.target.closest('.hit');
+  ch.querySelectorAll('.b.on').forEach(b => b.classList.remove('on'));
+  if (!h) { tip.hidden = true; return; }
+  const i = +h.dataset.i, v = +ch.dataset.v.split(',')[i], c = ch.dataset.c, box = ch.getBoundingClientRect(), hb = h.getBoundingClientRect();
+  h.nextElementSibling?.classList?.contains('b') && h.nextElementSibling.classList.add('on');
+  tip.textContent = `${MESES[i]} ${ch.dataset.y}: ${amt(v, c)}`; tip.hidden = false;
+  tip.style.left = (hb.left - box.left + hb.width/2) + 'px'; tip.style.top = (hb.top - box.top + 20) + 'px';
+});
+$('dBody').addEventListener('mouseleave', () => $('dBody').querySelectorAll('.tip').forEach(t => t.hidden = true), true);
+$('dYear').addEventListener('input', renderDash);
+function showTab(dash){
+  $('pDash').hidden = !dash; $('pSeg').hidden = dash;
+  $('tabDash').setAttribute('aria-selected', dash); $('tabSeg').setAttribute('aria-selected', !dash);
+  document.querySelector('.acts').hidden = dash;
+  try { localStorage.setItem('seguimiento-tab', dash ? 'dash' : ''); } catch {}
+  renderDash();
+}
+$('tabSeg').onclick = () => showTab(false); $('tabDash').onclick = () => showTab(true);
+document.querySelector('.tabs').addEventListener('keydown', e => { if (e.key==='ArrowRight'||e.key==='ArrowLeft') { const d = $('pDash').hidden; showTab(d); (d ? $('tabDash') : $('tabSeg')).focus(); } });
+setTimeout(() => { try { if (localStorage.getItem('seguimiento-tab') === 'dash') showTab(true); } catch {} }, 0);
 
 /* ---------- editor ---------- */
 function nextExp(){ const n = Math.max(0, ...rows.map(r => +(String(r.expediente||'').match(/^S(\d+)/i)?.[1] || 0))); return 'S' + String(n+1).padStart(5,'0'); }
