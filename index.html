@@ -55,7 +55,12 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);whit
 th{font-weight:700;color:#fff;background:var(--band);cursor:pointer;user-select:none;position:sticky;top:0}
 th.n,td.n{text-align:right}
 td.p{white-space:normal;min-width:220px}
-tbody tr{cursor:pointer}
+tbody tr{cursor:default}
+#tb td{cursor:text}#tb td.e{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#tb td:not(.e):hover{box-shadow:inset 0 0 0 1px var(--line)}
+#tb td.ed{padding:2px 4px;box-shadow:inset 0 0 0 2px var(--xgreen)}
+#tb td.ed input,#tb td.ed select{width:100%;min-width:110px;min-height:34px;padding:2px 6px;font:inherit}
+#tb td.ok{animation:okf 1.2s}@keyframes okf{from{background:rgba(0,176,80,.35)}}
 tbody tr:hover{outline:2px solid var(--band);outline-offset:-2px}
 tbody tr:hover{background:light-dark(#F0F5F7,#1a2a4d)}
 tr.Cancelado td,tr.Cancelado .pill{color:var(--xred)}
@@ -145,7 +150,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
     <select id="fDist" aria-label="Distribuidor"><option value="">Todos los distribuidores</option></select>
     <select id="fMes" aria-label="Mes de ingreso"><option value="">Todos los meses</option></select>
     <select id="fVista" aria-label="Columnas"><option value="">Vista resumida</option><option value="all">Todas las columnas</option></select>
-    <div class="legend"><span style="color:var(--xred);font-weight:600">Rojo: proyecto cancelado</span><span><i class="sw" style="background:var(--xgreen)"></i>Verde: monto pendiente de pago</span><span><i class="sw" style="background:var(--xyellow)"></i>Amarillo: preliminar</span><span><i class="sw" style="background:var(--xblue)"></i>Azul: muestra</span></div>
+    <div class="legend"><span style="color:var(--xred);font-weight:600">Rojo: proyecto cancelado</span><span><i class="sw" style="background:var(--xgreen)"></i>Verde: monto pendiente de pago</span><span><i class="sw" style="background:var(--xyellow)"></i>Amarillo: preliminar</span><span><i class="sw" style="background:var(--xblue)"></i>Azul: muestra</span><span style="color:var(--mut)">Haz clic en una celda para editarla (Enter o Tab guarda, Esc cancela). Clic en el expediente abre el pedido completo.</span></div>
   </div>
   <div class="card scroll"><table class="stack" id="tbl"><thead><tr id="thr"></tr></thead><tbody id="tb"></tbody></table><div class="empty" id="empty" hidden></div></div>
 </main>
@@ -556,7 +561,9 @@ const MONEY = ['montoMateriales','montoTotal','anticipo1','anticipo2','saldo'];
 const cols = () => $('fVista').value === 'all' ? COLS_ALL : COLS;
 function cell(r,k){ if (MONEY.includes(k)) return money(r[k]); if (k==='iva' && isNum(r[k]) && +r[k] < 1) return Math.round(r[k]*100) + '%'; if (/^fecha/.test(k)) return fdate(r[k]); return r[k] ?? ''; }
 function fill(sel, vals, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + vals.map(x=>`<option>${esc(x)}</option>`).join(''); sel.value = vals.includes(v) ? v : ''; }
+let inl = null, renderLater = false;
 function render(){
+  if (inl) { renderLater = true; return; }
   const uniq = k => [...new Set(rows.map(r => String(r[k] ?? '').trim()).filter(Boolean))].sort();
   fill($('fEstado'), uniq('estado'), 'Todos los estados');
   fill($('fDist'), uniq('distribuidor'), 'Todos los distribuidores');
@@ -567,7 +574,7 @@ function render(){
   list.sort((a,b) => { const x=a[sortK]??'', y=b[sortK]??''; return (isNum(x)&&isNum(y) ? x-y : String(x).localeCompare(String(y),'es',{numeric:true})) * sortD; });
   const CC = cols(); $('tbl').closest('.card').classList.toggle('all', CC===COLS_ALL);
   $('thr').innerHTML = CC.map(([k,t,c]) => `<th class="${c||''}" data-k="${k}" scope="col">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('');
-  $('tb').innerHTML = list.map(r => `<tr class="${esc(r.etiqueta||'')}" data-id="${esc(r.id)}" tabindex="0">${CC.map(([k,,c]) => k==='estado' ? `<td><span class="pill">${esc(cell(r,k))}</span></td>` : `<td class="${c||''}${k==='expediente'?' e':''}">${esc(cell(r,k))}</td>`).join('')}</tr>`).join('');
+  $('tb').innerHTML = list.map(r => `<tr class="${esc(r.etiqueta||'')}" data-id="${esc(r.id)}" tabindex="0">${CC.map(([k,,c]) => k==='estado' ? `<td data-k="${k}"><span class="pill">${esc(cell(r,k))}</span></td>` : `<td data-k="${k}" class="${c||''}${k==='expediente'?' e':''}"${k==='expediente'?' title="Abrir el pedido completo"':''}>${esc(cell(r,k))}</td>`).join('')}</tr>`).join('');
   $('empty').hidden = list.length > 0;
   $('empty').textContent = rows.length ? 'Ningún pedido coincide con los filtros.' : (mode==='cargando' ? 'Cargando pedidos…' : 'Aún no hay pedidos. Carga una OC o importa tu Excel de seguimiento.');
   const open = rows.filter(r => !/entregado|cancelado/i.test(r.estado||'')).length;
@@ -577,8 +584,66 @@ function render(){
   $('stats').innerHTML = st.map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 }
 $('thr').addEventListener('click', e => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortD = sortK===k ? -sortD : 1; sortK = k; render(); });
-$('tb').addEventListener('click', e => { const id = e.target.closest('tr')?.dataset.id; const r = rows.find(x => x.id===id); if (r) openEd(r); });
-$('tb').addEventListener('keydown', e => { if (e.key==='Enter') e.target.closest('tr')?.click(); });
+/* ---------- edición directa en la tabla ---------- */
+const FT = Object.fromEntries(F.map(f => [f[0], f[2]]));
+$('tb').addEventListener('click', e => {
+  if (e.target.closest('td.ed')) return;
+  const td = e.target.closest('td'), id = td?.closest('tr')?.dataset.id, r = rows.find(x => x.id===id); if (!r) return;
+  if (td.dataset.k === 'expediente') openEd(r); else inlineEdit(td, r);
+});
+$('tb').addEventListener('keydown', e => { if (e.key==='Enter' && e.target.matches('tr')) { const r = rows.find(x => x.id===e.target.dataset.id); if (r) openEd(r); } });
+function inlineEdit(td, r){
+  const k = td.dataset.k, t = FT[k]; if (!k || !t) return;
+  const raw = r[k] ?? '';
+  let inp;
+  if (t === 'sel' || ['estado','moneda','pais','distribuidor'].includes(k)) {
+    const opts = [...new Set([...(L[k]||[]), String(raw)].filter(x => x !== undefined))];
+    inp = document.createElement('select');
+    inp.innerHTML = (opts.includes('') ? '' : '<option value=""></option>') + opts.map(o => `<option value="${esc(o)}">${esc(k==='etiqueta'?ETQ[o]:o)}</option>`).join('');
+  } else {
+    inp = document.createElement('input');
+    if (t === 'date') inp.type = 'date';
+    else { inp.type = 'text'; if (t === 'num' || MONEY.includes(k)) inp.inputMode = 'decimal'; if (t === 'list') inp.setAttribute('list', 'dl_' + k); }
+  }
+  inp.value = t === 'date' ? (/^\d{4}-\d\d-\d\d/.test(String(raw)) ? String(raw).slice(0,10) : '') : (typeof raw === 'number' ? String(Math.round(raw*100)/100) : String(raw));
+  inp.setAttribute('aria-label', lab(F.find(f => f[0]===k)));
+  inl = {td, r, k}; td.classList.add('ed'); td.replaceChildren(inp); inp.focus(); inp.select?.();
+  let done = false;
+  const finish = async (keep, move) => {
+    if (done) return; done = true;
+    let v = inp.value.trim();
+    if ((t === 'num' || t === 'mix') && isNum(v.replace(/,/g,''))) v = +v.replace(/,/g,'');
+    const changed = keep && String(v) !== String(raw) && !(typeof raw === 'number' && v === Math.round(raw*100)/100);
+    inl = null;
+    if (changed) {
+      const rec = {...r, [k]: v};
+      if (['montoTotal','anticipo1','anticipo2'].includes(k)) {
+        const n = x => x===''||x==null ? 0 : (isNum(x) ? +x : null), tt = n(rec.montoTotal), a = n(rec.anticipo1), b = n(rec.anticipo2);
+        if (tt !== null && a !== null && b !== null && rec.montoTotal !== '') rec.saldo = Math.round((tt-a-b)*100)/100;
+      }
+      if (k === 'fechaIngreso' && /^\d{4}-\d\d/.test(v)) rec.mes = v.slice(0,7);
+      try { await save(rec); if (mode !== 'sb' && mode !== 'local') { patch(rec); } toast(`${rec.expediente || 'Pedido'}: ${lab(F.find(f => f[0]===k))} guardado.`); }
+      catch (err) { toast(err?.code==='invalid_argument' ? 'No tienes permiso para editar esta base.' : 'No se pudo guardar: ' + (err?.message||err)); }
+    }
+    renderLater = false; render();
+    const row = $('tb').querySelector(`tr[data-id="${CSS.escape(r.id)}"]`);
+    const cellEl = row?.querySelector(`td[data-k="${k}"]`);
+    if (changed) cellEl?.classList.add('ok');
+    if (move && row) {
+      const tds = [...row.querySelectorAll('td[data-k]')].filter(x => x.dataset.k !== 'expediente');
+      const nx = tds[tds.indexOf(cellEl) + move];
+      const nr = rows.find(x => x.id === r.id);
+      if (nx && nr) inlineEdit(nx, nr);
+    }
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    else if (e.key === 'Tab') { e.preventDefault(); finish(true, e.shiftKey ? -1 : 1); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+  if (inp.tagName === 'SELECT') inp.addEventListener('change', () => finish(true));
+}
 for (const id of ['q','fEstado','fDist','fMes']) $(id).addEventListener('input', render);
 try { $('fVista').value = localStorage.getItem('seguimiento-vista') || ''; } catch {}
 $('fVista').addEventListener('input', () => { try { localStorage.setItem('seguimiento-vista', $('fVista').value); } catch {} render(); });
